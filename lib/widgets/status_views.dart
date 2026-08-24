@@ -66,7 +66,10 @@ class ErrorView extends StatelessWidget {
           children: [
             Icon(Icons.cloud_off_rounded, size: 48, color: scheme.error),
             const SizedBox(height: 12),
-            Text('Không tải được dữ liệu', style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              'Không tải được dữ liệu',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
             const SizedBox(height: 6),
             Text(
               error.toString(),

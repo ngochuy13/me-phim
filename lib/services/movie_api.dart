@@ -17,7 +17,8 @@ export 'source/source_registry.dart';
 /// Facade nguồn phim: giữ nguồn đang chọn và chuyển tiếp mọi lời gọi tới
 /// [MovieBackend] của nó. Toàn bộ UI chỉ nói chuyện với lớp này.
 class MovieApi {
-  MovieApi({MovieSource? source}) : _source = source ?? SourceRegistry.fallback {
+  MovieApi({MovieSource? source})
+    : _source = source ?? SourceRegistry.fallback {
     _impl = _build(_source);
   }
 
@@ -28,6 +29,17 @@ class MovieApi {
   void Function()? onSourceChanged;
 
   MovieSource get source => _source;
+
+  /// Toàn bộ nguồn đăng ký — UI (tab Nguồn) render danh sách theo đây.
+  List<MovieSource> get sources => SourceRegistry.all;
+
+  /// Tra nguồn theo id đã lưu; id lạ -> null để UI bỏ qua.
+  MovieSource? sourceById(String id) {
+    for (final s in SourceRegistry.all) {
+      if (s.id == id) return s;
+    }
+    return null;
+  }
 
   /// Nguồn hiện tại làm được những gì — UI ẩn/hiện điều khiển theo đây.
   SourceCapabilities get can => _source.capabilities;
@@ -49,8 +61,10 @@ class MovieApi {
 
   // ----- Chuyển tiếp API -----
 
-  Future<List<Movie>> fetchMovies({required MovieFilter filter, int page = 1}) =>
-      _impl.fetchMovies(filter: filter, page: page);
+  Future<List<Movie>> fetchMovies({
+    required MovieFilter filter,
+    int page = 1,
+  }) => _impl.fetchMovies(filter: filter, page: page);
 
   Future<List<Movie>> searchMovies(String keyword, {int page = 1}) =>
       _impl.searchMovies(keyword, page: page);

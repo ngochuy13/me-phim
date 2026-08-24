@@ -9,9 +9,7 @@ import 'movie_source.dart';
 class SourceRegistry {
   SourceRegistry._();
 
-  static const List<MovieSource> all = [
-    kMamphimSource,
-  ];
+  static const List<MovieSource> all = [kMamphimSource];
 
   /// Nguồn dùng khi chưa có lựa chọn nào được lưu.
   static const MovieSource fallback = kMamphimSource;

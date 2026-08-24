@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../models/category.dart';
 import '../models/movie.dart';
-import '../services/api_types.dart';
 import '../services/movie_api.dart';
 import '../services/prefs.dart';
 import '../widgets/movie_poster_card.dart';
@@ -14,7 +13,13 @@ import 'detail_page.dart';
 class HomePage extends StatefulWidget {
   final MovieApi api;
   final Prefs prefs;
-  const HomePage({super.key, required this.api, required this.prefs});
+  final Listenable? refreshTrigger;
+  const HomePage({
+    super.key,
+    required this.api,
+    required this.prefs,
+    this.refreshTrigger,
+  });
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -32,7 +37,6 @@ class _HomePageState extends State<HomePage> {
   Object? _error;
   int _page = 1;
   bool _hasMore = true;
-  bool _mountedNow = true;
 
   @override
   void initState() {
@@ -41,18 +45,25 @@ class _HomePageState extends State<HomePage> {
     _scroll.addListener(_onScroll);
     _load(initial: true);
     _loadFacets();
+    // Đổi nguồn -> nạp lại cả bộ lọc thể loại/quốc gia lẫn danh sách theo nguồn mới.
+    widget.refreshTrigger?.addListener(_onSourceChanged);
   }
 
   @override
   void dispose() {
+    widget.refreshTrigger?.removeListener(_onSourceChanged);
     _scroll.removeListener(_onScroll);
     _scroll.dispose();
     super.dispose();
   }
 
+  void _onSourceChanged() {
+    _load(initial: true);
+    _loadFacets();
+  }
+
   void _onScroll() {
-    if (_scroll.position.pixels >=
-        _scroll.position.maxScrollExtent - 300) {
+    if (_scroll.position.pixels >= _scroll.position.maxScrollExtent - 300) {
       _loadMore();
     }
   }
@@ -62,11 +73,11 @@ class _HomePageState extends State<HomePage> {
     try {
       if (widget.api.can.categoryFilter) {
         final c = await widget.api.fetchCategories();
-        if (_mountedNow) setState(() => _categories = c);
+        if (mounted) setState(() => _categories = c);
       }
       if (widget.api.can.countryFilter) {
         final c = await widget.api.fetchCountries();
-        if (_mountedNow) setState(() => _countries = c);
+        if (mounted) setState(() => _countries = c);
       }
     } catch (_) {
       // Chips ẩn đi khi không tải được là chấp nhận được; danh sách vẫn chạy.
@@ -76,7 +87,7 @@ class _HomePageState extends State<HomePage> {
   Future<void> _load({bool initial = false}) async {
     try {
       final list = await widget.api.fetchMovies(filter: _filter, page: 1);
-      if (!_mountedNow) return;
+      if (!mounted) return;
       setState(() {
         _movies
           ..clear()
@@ -87,7 +98,7 @@ class _HomePageState extends State<HomePage> {
         _error = null;
       });
     } catch (e) {
-      if (!_mountedNow) return;
+      if (!mounted) return;
       setState(() {
         _loading = false;
         _error = e;
@@ -103,7 +114,7 @@ class _HomePageState extends State<HomePage> {
         filter: _filter,
         page: _page + 1,
       );
-      if (!_mountedNow) return;
+      if (!mounted) return;
       setState(() {
         _movies.addAll(list);
         _page++;
@@ -111,7 +122,7 @@ class _HomePageState extends State<HomePage> {
         _loadingMore = false;
       });
     } catch (_) {
-      if (!_mountedNow) return;
+      if (!mounted) return;
       setState(() => _loadingMore = false);
     }
   }
@@ -279,30 +290,20 @@ class _HomePageState extends State<HomePage> {
             );
           }
           final movie = _movies[i];
-          return MoviePosterCard(
-            movie: movie,
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(
-              builder: (_) => _detailPage(movie),
-            )),
-          );
+          return MoviePosterCard(movie: movie, onTap: () => _openDetail(movie));
         },
       ),
     );
   }
 
-  /// Giữ vòng import tròn tránh (pages import nhau) — mở chi tiết qua builder.
-  Widget _detailPage(Movie movie) {
-    // Late-bound bằng import động để không tạo phụ thuộc vòng.
-    // ignore: implementation_imports
-    return const _UnusedDetailPlaceholder();
+  void _openDetail(Movie movie) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) =>
+            DetailPage(api: widget.api, prefs: widget.prefs, movie: movie),
+      ),
+    );
   }
-}
-
-/// Placeholder tạm để HomePage compile được; thay bằng liên kết chi tiết thật.
-class _UnusedDetailPlaceholder extends StatelessWidget {
-  const _UnusedDetailPlaceholder();
-  @override
-  Widget build(BuildContext context) => const SizedBox.shrink();
 }
 
 /// Placeholder shimmer cho lưới khi đang nạp bản đầu.
@@ -321,7 +322,7 @@ class _GridPlaceholder extends StatelessWidget {
         childAspectRatio: 0.58,
       ),
       itemCount: 12,
-      itemBuilder: (_, __) => Container(
+      itemBuilder: (_, _) => Container(
         decoration: BoxDecoration(
           color: scheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(12),

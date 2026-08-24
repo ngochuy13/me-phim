@@ -27,10 +27,7 @@ class LocalWatchingStore {
   /// Ghi nhận đang xem một tập: đưa phim lên đầu, cập nhật tập + ảnh + thời điểm,
   /// cắt bớt mục cũ nếu vượt hạn mức. Giữ [position]/[duration] ở đây để render
   /// thanh tiến độ ngay không cần mở store kia.
-  Future<void> record(
-    String sourceId, {
-    required Watch watch,
-  }) async {
+  Future<void> record(String sourceId, {required Watch watch}) async {
     if (watch.movie.id.isEmpty) return;
     final items = _raw()
       ..removeWhere(

@@ -54,9 +54,7 @@ class WatchProgressStore {
     required int durationMs,
   }) async {
     final table = _table(source);
-    final movie = <String, dynamic>{
-      ...?_movie(table[movieId]),
-    };
+    final movie = <String, dynamic>{...?_movie(table[movieId])};
     movie['$season:$episodeIndex'] = <String, dynamic>{
       _kPos: math.max(positionMs, 0),
       _kDur: math.max(durationMs, 0),
@@ -88,19 +86,20 @@ class WatchProgressStore {
 
   /// Giữ [_maxEntries] tập được đụng tới gần nhất, bỏ phần còn lại.
   JsonMap _pruned(JsonMap table) {
-    final all = <({String movieId, int season, int ep, int seenAt, dynamic entry})>[
-      for (final movie in table.entries)
-        for (final entry in (_movie(movie.value) ?? const {}).entries)
-          (
-            movieId: movie.key,
-            season: _seasonOf(entry.key),
-            ep: _epOf(entry.key),
-            seenAt: entry.value is Map
-                ? Json.integer((entry.value as Map)[_kSeenAt])
-                : 0,
-            entry: entry.value,
-          ),
-    ];
+    final all =
+        <({String movieId, int season, int ep, int seenAt, dynamic entry})>[
+          for (final movie in table.entries)
+            for (final entry in (_movie(movie.value) ?? const {}).entries)
+              (
+                movieId: movie.key,
+                season: _seasonOf(entry.key),
+                ep: _epOf(entry.key),
+                seenAt: entry.value is Map
+                    ? Json.integer((entry.value as Map)[_kSeenAt])
+                    : 0,
+                entry: entry.value,
+              ),
+        ];
     if (all.length <= _maxEntries) return table;
 
     all.sort((a, b) => b.seenAt.compareTo(a.seenAt));
@@ -111,10 +110,7 @@ class WatchProgressStore {
     return kept;
   }
 
-  static int _seasonOf(String key) => int.tryParse(
-    key.split(':').first,
-  ) ?? 0;
-  static int _epOf(String key) => int.tryParse(
-    key.split(':').length > 1 ? key.split(':')[1] : '',
-  ) ?? 0;
+  static int _seasonOf(String key) => int.tryParse(key.split(':').first) ?? 0;
+  static int _epOf(String key) =>
+      int.tryParse(key.split(':').length > 1 ? key.split(':')[1] : '') ?? 0;
 }

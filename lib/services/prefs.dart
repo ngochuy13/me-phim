@@ -35,7 +35,8 @@ class Prefs {
   // ----- Bộ lọc màn Phim mới -----
 
   MovieFilter get filter => MovieFilter(
-    sort: _enumByName(SortOption.values, _sp.getString(_kSort)) ??
+    sort:
+        _enumByName(SortOption.values, _sp.getString(_kSort)) ??
         SortOption.latest,
     category: _category(_kCategoryId, _kCategoryName, kAllCategories),
     country: _category(_kCountryId, _kCountryName, kAllCountries),

@@ -25,6 +25,21 @@ class _AppShellState extends State<AppShell> {
   /// Bấm "Xem tiếp" / empty-state nhảy sang tab Phim mới.
   final ValueNotifier<int> _watchingRefresh = ValueNotifier(0);
 
+  /// Đổi nguồn => cả tab Phim mới lẫn Đang xem nạp lại theo nguồn mới.
+  final ValueNotifier<int> _sourceRefresh = ValueNotifier(0);
+
+  @override
+  void initState() {
+    super.initState();
+    // `onSourceChanged` là callback (không phải Listenable) — nối một lần ở đây.
+    widget.api.onSourceChanged = _onSourceChanged;
+  }
+
+  void _onSourceChanged() {
+    _sourceRefresh.value++;
+    _watchingRefresh.value++;
+  }
+
   void _select(int i) {
     // Bấm lại tab "Đang xem" -> revalidate ngầm để thấy phim vừa xem. Tính
     // TRƯỚC setState: `.value++` bắn notifyListeners đồng bộ, để trong updater
@@ -85,12 +100,20 @@ class _AppShellState extends State<AppShell> {
   }
 
   Widget _pageAt(int i) => switch (i) {
-    0 => HomePage(api: widget.api, prefs: widget.prefs),
+    0 => HomePage(
+      api: widget.api,
+      prefs: widget.prefs,
+      refreshTrigger: _sourceRefresh,
+    ),
     1 => WatchingPage(
       api: widget.api,
       prefs: widget.prefs,
       refreshTrigger: _watchingRefresh,
+      onEmptyAction: _gotoNew,
     ),
     _ => SourcePage(api: widget.api, prefs: widget.prefs),
   };
+
+  /// Nút empty-state của "Đang xem" nhảy sang tab Phim mới.
+  void _gotoNew() => _select(0);
 }

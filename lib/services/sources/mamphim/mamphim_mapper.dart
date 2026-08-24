@@ -17,7 +17,9 @@ class MamphimMapper extends SourceMapper {
   Movie movie(JsonMap json) {
     final images = json['images'];
     final posters = images is Map ? _imageList(images['posters']) : const [];
-    final backdrops = images is Map ? _imageList(images['backdrops']) : const [];
+    final backdrops = images is Map
+        ? _imageList(images['backdrops'])
+        : const [];
     return Movie(
       id: Json.text(json['public_id'], or: Json.text(json['_id'])),
       slug: Json.text(json['slug']),

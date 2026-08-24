@@ -40,14 +40,18 @@ class MoviePosterCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          _text(context, movie.title, style: Theme.of(context).textTheme.bodyMedium),
+          _text(
+            context,
+            movie.title,
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
           if (movie.yearLabel.isNotEmpty)
             _text(
               context,
               '${movie.yearLabel} · ${movie.lang.isNotEmpty ? movie.lang : movie.quality}',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: scheme.outline,
-              ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: scheme.outline),
             ),
         ],
       ),
@@ -100,7 +104,9 @@ class MoviePosterCard extends StatelessWidget {
   }
 
   Widget _badge({required String text, bool filled = false}) {
-    final bg = filled ? Colors.black.withValues(alpha: 0.72) : Colors.black.withValues(alpha: 0.55);
+    final bg = filled
+        ? Colors.black.withValues(alpha: 0.72)
+        : Colors.black.withValues(alpha: 0.55);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
@@ -109,7 +115,11 @@ class MoviePosterCard extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+        ),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),

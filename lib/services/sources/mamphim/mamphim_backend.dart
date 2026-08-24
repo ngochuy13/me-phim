@@ -132,7 +132,9 @@ class MamphimBackend extends MovieBackend with SourceHttp {
     for (final season in seasons) {
       final seasonNumber = Json.integer(season['season_number'], or: 1);
       for (final ep in Json.objects(season['episodes'])) {
-        final mapped = _map.episode(ep).withMovieId(movieId, season: seasonNumber);
+        final mapped = _map
+            .episode(ep)
+            .withMovieId(movieId, season: seasonNumber);
         episodes.add(mapped);
       }
     }
