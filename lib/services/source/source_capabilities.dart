@@ -23,6 +23,9 @@ class SourceCapabilities {
   /// Lọc theo năm (màn Phim mới).
   final bool yearFilter;
 
+  /// Lọc theo loại phim (lẻ / bộ) (màn Phim mới).
+  final bool typeFilter;
+
   /// Các kiểu sắp xếp nguồn làm được. Một mục -> UI ẩn hẳn menu sắp xếp.
   final List<SortOption> sorts;
 
@@ -41,9 +44,15 @@ class SourceCapabilities {
     this.sorts = SortOption.values,
     this.dubVi = true,
     this.subtitleVi = true,
-  });
+    // Chỉ lọc "loại phim" (lẻ/bộ) khi nguồn phân biệt được phim bộ.
+    bool? typeFilter,
+  }) : typeFilter = typeFilter ?? hasSeries;
 
   /// Màn Phim mới có điều khiển lọc nào để hiện không.
   bool get hasAnyFilter =>
-      categoryFilter || countryFilter || yearFilter || sorts.length > 1;
+      categoryFilter ||
+      countryFilter ||
+      yearFilter ||
+      typeFilter ||
+      sorts.length > 1;
 }

@@ -31,13 +31,20 @@ class MoviePosterCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Poster chiếm mọi chiều cao TRỪ phần dành riêng cho text bên dưới.
-          // Ép vào AspectRatio cố định dễ tràn vài px khi cell cao hẹp (window
-          // thu nhỏ): text phải giữ size tự nhiên, poster co/giãn absorber.
-          Expanded(
+          // Poster giữ tỉ lệ 2:3 cố định — ảnh poster đều là 2:3 nên hiển thị
+          // trọn, không bị cover-crop rồi kéo lên làm mất nét.
+          AspectRatio(
+            aspectRatio: 2 / 3,
             child: ClipRRect(
               borderRadius: BorderRadius.circular(AppCard.radius),
-              child: SizedBox.expand(child: _poster(scheme)),
+              child: SizedBox.expand(
+                child: _poster(
+                  scheme,
+                  (width * MediaQuery.devicePixelRatioOf(context)).round(),
+                  (width * 3 / 2 * MediaQuery.devicePixelRatioOf(context))
+                      .round(),
+                ),
+              ),
             ),
           ),
           const SizedBox(height: 6),
@@ -54,7 +61,7 @@ class MoviePosterCard extends StatelessWidget {
     );
   }
 
-  Widget _poster(ColorScheme scheme) {
+  Widget _poster(ColorScheme scheme, int targetWidth, int targetHeight) {
     if (movie.poster.isEmpty) {
       return Container(
         color: scheme.surfaceContainerHighest,
@@ -67,8 +74,11 @@ class MoviePosterCard extends StatelessWidget {
         CachedNetworkImage(
           imageUrl: movie.poster,
           fit: BoxFit.cover,
-          // Cache theo bề rộng ô hiển thị — không kéo ảnh full-size.
-          memCacheWidth: width.toInt(),
+          // Cache theo bề rộng ô hiển thị tính bằng pixel vật lý — nếu chỉ dùng
+          // logical px (~1x) thì trên màn retina (DPR 2.0) ảnh bị upscale nhoè.
+          memCacheWidth: targetWidth,
+          // ImageCache lọc ảnh quá nhỏ so với ô → phải cache đúng cỡ hiển thị.
+          memCacheHeight: targetHeight,
           placeholder: (_, _) => Container(
             color: scheme.surfaceContainerHighest,
             child: Icon(Icons.movie_outlined, size: 32, color: scheme.outline),

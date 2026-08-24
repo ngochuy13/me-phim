@@ -188,7 +188,7 @@ class _PlayerPageState extends State<PlayerPage> {
       return const Center(child: CircularProgressIndicator());
     }
     if (_error != null) {
-      return ErrorView(error: _error!, onRetry: _load);
+      return ErrorView(message: ErrorView.friendly(_error!), onRetry: _load);
     }
     final chewie = _chewie!;
     final ratio =

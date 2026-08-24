@@ -81,6 +81,8 @@ class MamphimBackend extends MovieBackend with SourceHttp {
     final data = await get('movies/filterV2', {
       'limit': _pageSize,
       'page': page,
+      // `type` = 1 phim lẻ / 2 phim bộ (xem doc/sources/mamphim.md).
+      if (filter.type > 0) 'type': filter.type,
       if (filter.category.id.isNotEmpty) 'genres': filter.category.id,
       if (filter.country.id.isNotEmpty) 'countries': filter.country.id,
       if (filter.year > 0) 'year': filter.year,

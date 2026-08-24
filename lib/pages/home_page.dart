@@ -32,7 +32,6 @@ class _HomePageState extends State<HomePage> {
   final List<Movie> _movies = [];
   MovieFilter _filter = MovieFilter();
   List<Category> _categories = const [];
-  List<Category> _countries = const [];
 
   bool _loading = true; // bản nạp đầu
   bool _loadingMore = false; // bản nạp trang sau
@@ -70,16 +69,12 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  /// Nạp thể loại/quốc gia cho filter chips — mỗi loại 1 lần gọi.
+  /// Nạp danh sách thể loại cho filter chips (chips ẩn đi nếu tải lỗi).
   Future<void> _loadFacets() async {
     try {
       if (widget.api.can.categoryFilter) {
         final c = await widget.api.fetchCategories();
         if (mounted) setState(() => _categories = c);
-      }
-      if (widget.api.can.countryFilter) {
-        final c = await widget.api.fetchCountries();
-        if (mounted) setState(() => _countries = c);
       }
     } catch (_) {
       // Chips ẩn đi khi không tải được là chấp nhận được; danh sách vẫn chạy.
@@ -163,6 +158,18 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  /// Nhóm thể loại nổi bật lướt nhanh — các loại phim người dùng hay theo dõi
+  /// (viễn tưởng, hoạt hình…). Chỉ là *ưu tiên sắp xếp*, không thêm loại lạ:
+  /// loại nào nguồn không có thì không hiện.
+  static final List<String> _featuredGenres = <String>[
+    'viễn tưởng',
+    'hoạt hình',
+    'hành động',
+    'tình cảm',
+    'kinh dị',
+    'hài',
+  ];
+
   Widget _filterBar() {
     final can = widget.api.can;
     return SingleChildScrollView(
@@ -171,23 +178,8 @@ class _HomePageState extends State<HomePage> {
       child: Row(
         children: [
           if (can.sorts.length > 1) ..._sortChips(),
-          if (can.categoryFilter && _categories.isNotEmpty)
-            ..._facetChips(
-              items: _categories,
-              selected: _filter.category,
-              onSelect: (c) => _applyFilter(
-                _filter.copyWith(category: c, sort: _filter.sort),
-              ),
-            ),
-          if (can.countryFilter && _countries.isNotEmpty)
-            ..._facetChips(
-              items: _countries,
-              selected: _filter.country,
-              onSelect: (c) => _applyFilter(
-                _filter.copyWith(country: c, sort: _filter.sort),
-              ),
-            ),
-          if (can.yearFilter) ..._yearChips(),
+          if (can.typeFilter) ..._typeChips(),
+          if (can.categoryFilter && _categories.isNotEmpty) ..._genreChips(),
         ],
       ),
     );
@@ -204,46 +196,108 @@ class _HomePageState extends State<HomePage> {
     ];
   }
 
-  List<Widget> _yearChips() {
-    final current = DateTime.now().year;
-    final years = <Category>[
-      kAllYears,
-      for (var y = current; y >= current - 6; y--)
-        Category(id: y.toString(), name: y.toString(), slug: ''),
+  // ----- Loại phim: Tất cả / Phim lẻ / Phim bộ -----
+
+  List<Widget> _typeChips() {
+    const items = <(int, String)>[
+      (0, 'Tất cả'),
+      (1, 'Phim lẻ'),
+      (2, 'Phim bộ'),
     ];
     return [
-      for (final y in years)
+      for (final (value, label) in items)
         _chip(
-          label: y.name,
-          selected: _filter.year.toString() == y.id,
-          onTap: () {
-            final year = y == kAllYears ? 0 : int.tryParse(y.id) ?? 0;
-            _applyFilter(_filter.copyWith(year: year));
-          },
+          label: label,
+          selected: _filter.type == value,
+          onTap: () => _applyFilter(_filter.copyWith(type: value)),
         ),
     ];
   }
 
-  List<Widget> _facetChips({
-    required List<Category> items,
-    required Category selected,
-    required ValueChanged<Category> onSelect,
-  }) {
+  // ----- Thể loại nổi bật (viễn tưởng, hoạt hình…) + danh sách đầy đủ -----
+
+  List<Widget> _genreChips() {
+    // Ưu tiên loại nổi bật lên trước (viễn tưởng, hoạt hình…), phần còn lại
+    // giữ phía sau. Luôn dùng danh sách *thật* từ nguồn — loại không có thì bỏ.
+    final order = <String>{for (final g in _featuredGenres) g.toLowerCase()};
+    final items = List<Category>.of(_categories)
+      ..sort((a, b) {
+        final ai = order.contains(a.name.toLowerCase());
+        final bi = order.contains(b.name.toLowerCase());
+        return (bi ? 1 : 0) - (ai ? 1 : 0);
+      });
+    final all = _filter.category;
+
     return [
-      for (final c in items)
+      for (final c in items.take(8))
         _chip(
           label: c.name,
-          selected: c.id == selected.id,
-          onTap: () => onSelect(c),
+          selected: c.id == all.id,
+          onTap: () => _applyFilter(
+            _filter.copyWith(
+              category: c.id == all.id ? kAllCategories : c,
+              sort: _filter.sort,
+            ),
+          ),
+        ),
+      if (items.length > 8)
+        _chip(
+          label: 'Tất cả thể loại',
+          selected:
+              all.id.isNotEmpty &&
+              all.id != kAllCategories.id &&
+              !items.take(8).any((c) => c.id == all.id),
+          onTap: _pickGenre,
         ),
     ];
   }
+
+  /// Chọn thể loại từ danh sách đầy đủ (bottom sheet) — thanh chỉ hiện nhóm
+  /// nổi bật, đây là lối vào các loại ít gặp hơn.
+  void _pickGenre() {
+    showModalBottomSheet<Category>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) {
+        return SafeArea(
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              ListTile(
+                title: const Text('Tất cả thể loại'),
+                selected: _filter.category.id.isEmpty,
+                onTap: () => Navigator.of(sheet).pop(kAllCategories),
+              ),
+              for (final c in _categories)
+                ListTile(
+                  title: Text(c.name),
+                  selected: c.id == _filter.category.id,
+                  onTap: () => Navigator.of(sheet).pop(c),
+                ),
+            ],
+          ),
+        );
+      },
+    ).then((sel) {
+      if (sel == null) return;
+      _applyFilter(
+        _filter.copyWith(
+          category: sel.id == _filter.category.id ? kAllCategories : sel,
+          sort: _filter.sort,
+        ),
+      );
+    });
+  }
+
+  // Quốc gia / năm: bỏ khỏi thanh chính cho gọn — nguồn dùng `genres` + `type`
+  // đã đủ. (Model/prefs/backend vẫn giữ để sau này bật lại được nếu cần.)
 
   Widget _chip({
     required String label,
     required bool selected,
     required VoidCallback onTap,
   }) {
+    final p = context.palette;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: FilterChip(
@@ -251,20 +305,36 @@ class _HomePageState extends State<HomePage> {
         selected: selected,
         onSelected: (_) => onTap(),
         visualDensity: VisualDensity.compact,
+        // Tường minh để không lệ thuộc màu mặc định M3 (secondaryContainer ->
+        // lavender). Không chọn: nền xám nhạt (cardBg), chữ mờ; chọn: accent
+        // xanh + chữ trắng. Item không chọn phải THẤP hơn chọn — phân cấp rõ.
+        backgroundColor: p.cardBg,
+        selectedColor: p.accent,
+        labelStyle: TextStyle(
+          fontSize: AppControl.pillFontSize,
+          fontWeight: AppControl.fontWeight,
+          color: selected ? Colors.white : p.textSecondary,
+        ),
+        checkmarkColor: Colors.white,
+        side: const BorderSide(color: Colors.transparent, width: 0),
       ),
     );
   }
 
   Widget _body() {
     if (_loading) return const _GridPlaceholder();
-    if (_error != null) return ErrorView(error: _error!, onRetry: _retry);
+    if (_error != null) {
+      return ErrorView(message: ErrorView.friendly(_error!), onRetry: _retry);
+    }
     if (_movies.isEmpty) {
       return EmptyView(
         icon: Icons.movie_filter_outlined,
-        title: 'Không có phim',
+        message: 'Không có phim khớp bộ lọc',
         hint: 'Thử bỏ bộ lọc hoặc đổi nguồn phim.',
-        actionLabel: 'Bỏ lọc',
-        onAction: () => _applyFilter(MovieFilter()),
+        action: FilledButton(
+          onPressed: () => _applyFilter(MovieFilter()),
+          child: const Text('Bỏ lọc'),
+        ),
       );
     }
     return RefreshIndicator(
@@ -276,6 +346,10 @@ class _HomePageState extends State<HomePage> {
           final columns = Breakpoints.movieColumns(constraints.maxWidth);
           // Poster dọc (2:3) + 2 dòng text dưới — tỉ lệ cố định cho cell đủ cao.
           const ratio = 0.58;
+          // Bề rộng thực mỗi cell (trừ lề 12+12 + khoảng cách giữa cột) để
+          // cache poster đúng kích thước hiển thị — tránh upscale nhoè.
+          final cellWidth =
+              (constraints.maxWidth - 12 * 2 - (columns - 1) * 12) / columns;
           return GridView.builder(
             controller: _scroll,
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
@@ -303,6 +377,7 @@ class _HomePageState extends State<HomePage> {
               final movie = _movies[i];
               return MoviePosterCard(
                 movie: movie,
+                width: cellWidth,
                 onTap: () => _openDetail(movie),
               );
             },

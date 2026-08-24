@@ -95,10 +95,14 @@ class _WatchingPageState extends State<WatchingPage> {
 
   Widget _empty() => EmptyView(
     icon: Icons.play_circle_outline,
-    title: 'Chưa xem phim nào',
+    message: 'Chưa xem phim nào',
     hint: 'Vào "Phim mới" chọn một bộ và bắt đầu xem nhé.',
-    actionLabel: 'Xem phim ngay',
-    onAction: widget.onEmptyAction,
+    action: widget.onEmptyAction == null
+        ? null
+        : FilledButton(
+            onPressed: widget.onEmptyAction,
+            child: const Text('Xem phim ngay'),
+          ),
   );
 
   /// Gom theo nguồn: chỉ hiện nhóm khi nhiều hơn 1 nguồn (nếu 1 nguồn thì
@@ -143,11 +147,8 @@ class _WatchingPageState extends State<WatchingPage> {
   void _openDetail(Watch w) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => DetailPage(
-          api: widget.api,
-          prefs: widget.prefs,
-          movie: w.movie,
-        ),
+        builder: (_) =>
+            DetailPage(api: widget.api, prefs: widget.prefs, movie: w.movie),
       ),
     );
   }
@@ -328,12 +329,18 @@ class _MovieCover extends StatelessWidget {
               width: width,
               height: height,
               fit: BoxFit.cover,
-              memCacheWidth:
-                  (width * MediaQuery.devicePixelRatioOf(context)).round(),
-              placeholder: (_, _) =>
-                  Container(width: width, height: height, color: scheme.surfaceContainerHighest),
-              errorWidget: (_, _, _) =>
-                  Container(width: width, height: height, color: scheme.surfaceContainerHighest),
+              memCacheWidth: (width * MediaQuery.devicePixelRatioOf(context))
+                  .round(),
+              placeholder: (_, _) => Container(
+                width: width,
+                height: height,
+                color: scheme.surfaceContainerHighest,
+              ),
+              errorWidget: (_, _, _) => Container(
+                width: width,
+                height: height,
+                color: scheme.surfaceContainerHighest,
+              ),
             ),
     );
   }
@@ -388,8 +395,8 @@ class _Trailing extends StatelessWidget {
     // "còn X tập" = tổng trừ đi tập đang dở (tập hiện tại gần nhất watch).
     final remaining =
         movie.hasSeries && movie.episodeTotal > 0 && watch.episodeIndex > 0
-            ? (movie.episodeTotal - watch.episodeIndex).clamp(0, movie.episodeTotal)
-            : 0;
+        ? (movie.episodeTotal - watch.episodeIndex).clamp(0, movie.episodeTotal)
+        : 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [

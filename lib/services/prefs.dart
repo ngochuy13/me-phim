@@ -20,6 +20,7 @@ class Prefs {
   static const _kCountryId = 'filter_country_id';
   static const _kCountryName = 'filter_country_name';
   static const _kYear = 'filter_year';
+  static const _kType = 'filter_type';
 
   static Future<Prefs> load() async {
     final sp = await SharedPreferences.getInstance();
@@ -41,6 +42,7 @@ class Prefs {
     category: _category(_kCategoryId, _kCategoryName, kAllCategories),
     country: _category(_kCountryId, _kCountryName, kAllCountries),
     year: _sp.getInt(_kYear) ?? 0,
+    type: _sp.getInt(_kType) ?? 0,
   );
 
   Future<void> saveFilter(MovieFilter f) async {
@@ -50,6 +52,7 @@ class Prefs {
     await _sp.setString(_kCountryId, f.country.id);
     await _sp.setString(_kCountryName, f.country.name);
     await _sp.setInt(_kYear, f.year);
+    await _sp.setInt(_kType, f.type);
   }
 
   Category _category(String idKey, String nameKey, Category fallback) {
