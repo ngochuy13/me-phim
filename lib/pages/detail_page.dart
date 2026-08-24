@@ -45,11 +45,13 @@ class _DetailPageState extends State<DetailPage> {
       _error = null;
     });
     try {
-      final results = await Future.wait([
-        _fetchDetailSafe(),
-        widget.api.fetchEpisodes(_movie.id),
-      ]);
-      final List<Episode> eps = results[1] as List<Episode>;
+      // Giữ song song hai lời gọi nhưng tách thành 2 Future có kiểu — tránh
+      // `Future.wait(List<dynamic>)` rồi cast bừa gây TypeError khó đọc.
+      final detailF = _fetchDetailSafe();
+      final episodesF = widget.api.fetchEpisodes(_movie.id);
+      await Future.wait([detailF, episodesF]);
+      // `episodesF` đã hoàn thành — await không tốn thêm thời gian, chỉ lấy giá trị.
+      final eps = await episodesF;
       if (!mounted) return;
       setState(() {
         _episodes = eps;

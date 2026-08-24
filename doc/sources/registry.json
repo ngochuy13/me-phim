@@ -1,0 +1,62 @@
+[
+  {
+    "id": "mamphim",
+    "name": "mamphim.site",
+    "baseUrl": "https://api.mamphim.site/api/v1",
+    "docsUrl": null,
+    "type": "metadata",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "movies": true,
+      "series": true,
+      "subtitleVi": true
+    },
+    "legalNote": "unknown — API không có ToS rõ ràng; nguồn cộng đồng đang được app tích hợp tone. Recon chi tiết tại doc/sources/mamphim.md",
+    "status": "healthy",
+    "lastCheckedAt": "2026-08-24",
+    "latencyMs": 351,
+    "notes": "Nguồn chính của app. Covers catalog+metadata+stream+images VN. filterV2/hot/getLink/genres/list đều 200. Native phụ đề VN chỉ 1 phần (dubVi/subtitleVi tuỳ phim)."
+  },
+  {
+    "id": "tvmaze",
+    "name": "TVmaze",
+    "baseUrl": "https://api.tvmaze.com",
+    "docsUrl": "https://www.tvmaze.com/api",
+    "type": "metadata",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": false,
+      "movies": false,
+      "series": true,
+      "subtitleVi": false
+    },
+    "legalNote": "CC BY-SA 4.0 — tự do dùng, phải ghi credit TVmaze và tuân ShareAlike",
+    "status": "healthy",
+    "lastCheckedAt": "2026-08-24",
+    "latencyMs": 1200,
+    "notes": "Metadata phim bộ/TV phổ quát (episodes, cast, schedule), CORS, không cần key. Gap bổ sung: làm giàu metadata phim bộ nước ngoài — không trùng mamphim (chỉ VN). Index-able để nối id."
+  },
+  {
+    "id": "opensubtitles",
+    "name": "OpenSubtitles.com",
+    "baseUrl": "https://api.opensubtitles.com/api/v1",
+    "docsUrl": "https://opensubtitles.stoplight.io/docs/opensubtitles-api",
+    "type": "subtitle",
+    "auth": "api-key",
+    "pricing": "freemium",
+    "coverage": {
+      "vietnamese": true,
+      "movies": true,
+      "series": true,
+      "subtitleVi": true
+    },
+    "legalNote": "Có free tier + gói trả phí (download limit); cần đăng ký để lấy API key",
+    "status": "untested",
+    "lastCheckedAt": "2026-08-24",
+    "latencyMs": 0,
+    "notes": "Nguồn phụ đề VN lớn nhất. Chưa test được live vì mọi call cần API key (403 nếu thiếu). Chờ có key thì verify + đo latency. Đây là gap subtitle rõ nhất nếu cần phụ đề VN ngoài nguồn native."
+  }
+]

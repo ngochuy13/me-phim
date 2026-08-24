@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../models/movie.dart';
+import '../theme/tokens.dart';
 
 /// Thẻ poster trong lưới "Phim mới".
 ///
@@ -13,14 +14,12 @@ class MoviePosterCard extends StatelessWidget {
   final Movie movie;
   final VoidCallback? onTap;
   final double width;
-  final double aspectRatio;
 
   const MoviePosterCard({
     super.key,
     required this.movie,
     this.onTap,
     this.width = 120,
-    this.aspectRatio = 2 / 3,
   });
 
   @override
@@ -28,26 +27,23 @@ class MoviePosterCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppCard.radius),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: AspectRatio(
-              aspectRatio: aspectRatio,
-              child: _poster(scheme),
+          // Poster chiếm mọi chiều cao TRỪ phần dành riêng cho text bên dưới.
+          // Ép vào AspectRatio cố định dễ tràn vài px khi cell cao hẹp (window
+          // thu nhỏ): text phải giữ size tự nhiên, poster co/giãn absorber.
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(AppCard.radius),
+              child: SizedBox.expand(child: _poster(scheme)),
             ),
           ),
           const SizedBox(height: 6),
-          _text(
-            context,
-            movie.title,
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
+          _text(movie.title, style: Theme.of(context).textTheme.bodyMedium),
           if (movie.yearLabel.isNotEmpty)
             _text(
-              context,
               '${movie.yearLabel} · ${movie.lang.isNotEmpty ? movie.lang : movie.quality}',
               style: Theme.of(
                 context,
@@ -126,7 +122,7 @@ class MoviePosterCard extends StatelessWidget {
     );
   }
 
-  Widget _text(BuildContext context, String text, {required TextStyle? style}) {
+  Widget _text(String text, {required TextStyle? style}) {
     return Text(
       text,
       style: style,

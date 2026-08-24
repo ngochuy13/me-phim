@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../services/api_types.dart';
+
 /// Các trạng thái rỗng/lỗi dùng chung cho mọi danh sách, tránh viết lại
 /// Row/Column + icon màu lặp ở từng màn.
 class EmptyView extends StatelessWidget {
@@ -72,7 +74,7 @@ class ErrorView extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              error.toString(),
+              _errorMessage(error),
               textAlign: TextAlign.center,
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
@@ -91,4 +93,12 @@ class ErrorView extends StatelessWidget {
       ),
     );
   }
+
+  /// Thông điệp người dùng đọc hiểu. Chỉ lộ chi tiết khi nó là [ApiException]
+  /// (thông điệp đã được nguồn/backend viết sẵn cho con người); lỗi khác (lỗi
+  /// parsing, lỗi code…) dùng câu chung, không phơi stack/internals.
+  static String _errorMessage(Object error) => switch (error) {
+    ApiException(:final message) => message,
+    _ => 'Có lỗi xảy ra. Vui lòng thử lại sau.',
+  };
 }

@@ -59,7 +59,7 @@ class _PlayerPageState extends State<PlayerPage> {
       final resolved = await widget.api.resolveStream(widget.episode);
       final url = resolved.streamUrl;
       if (url == null || url.isEmpty) {
-        throw 'Nguồn không trả link phát cho tập này.';
+        throw const ApiException('Nguồn không trả link phát cho tập này.');
       }
       if (!mounted) return;
       // Bước 2: mở video.

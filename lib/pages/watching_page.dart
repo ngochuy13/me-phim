@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -150,11 +151,19 @@ class _WatchTile extends StatelessWidget {
                   height: 64,
                   color: scheme.surfaceContainerHighest,
                 )
-              : Image.network(
-                  watch.movie.poster,
+              : CachedNetworkImage(
+                  imageUrl: watch.movie.poster,
                   width: 48,
                   height: 64,
                   fit: BoxFit.cover,
+                  // Cache + để lưới COI lại đúng kích thước ô — không tải ảnh
+                  // full-size cho thumbnail 48px.
+                  memCacheWidth: (48 * MediaQuery.devicePixelRatioOf(context))
+                      .round(),
+                  placeholder: (_, _) =>
+                      Container(color: scheme.surfaceContainerHighest),
+                  errorWidget: (_, _, _) =>
+                      Container(color: scheme.surfaceContainerHighest),
                 ),
         ),
         title: Text(

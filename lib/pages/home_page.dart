@@ -4,6 +4,8 @@ import '../models/category.dart';
 import '../models/movie.dart';
 import '../services/movie_api.dart';
 import '../services/prefs.dart';
+import '../theme/tokens.dart';
+import '../utils/responsive.dart';
 import '../widgets/movie_poster_card.dart';
 import '../widgets/status_views.dart';
 import 'detail_page.dart';
@@ -140,9 +142,11 @@ class _HomePageState extends State<HomePage> {
   Future<void> _onRefresh() => _load(initial: true);
 
   void _applyFilter(MovieFilter f) {
-    setState(() => _filter = f);
+    setState(() {
+      _filter = f;
+      _loading = true;
+    });
     widget.prefs.saveFilter(f);
-    setState(() => _loading = true);
     _load(initial: true);
   }
 
