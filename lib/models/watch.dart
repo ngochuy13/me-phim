@@ -1,0 +1,78 @@
+import 'movie.dart';
+
+/// Một mục trong danh sách "Đang xem": phim + tập + vị trí phát dở.
+///
+/// Model thuần dữ liệu — lưu **cục bộ** qua `WatchProgressStore` trong bản này
+/// (chưa có tài khoản/sync server). Nguồn nào sau này có sync thì khoá theo
+/// `SourceCapabilities` như bên đọc truyện.
+class Watch {
+  final Movie movie;
+
+  /// Mùa + tập đang xem dở (để mở lại đúng tập).
+  final int season;
+  final int episodeIndex;
+
+  /// Vị trí phát, ms. Nguồn sự thật cho thanh progress.
+  final int positionMs;
+  final int durationMs;
+  final DateTime? updatedAt;
+
+  /// Khoá `MovieSource.id` của nguồn mà phim thuộc về. Rỗng với mục chưa gắn —
+  /// lớp tầng trên điền khi lưu.
+  final String source;
+
+  const Watch({
+    required this.movie,
+    required this.season,
+    required this.episodeIndex,
+    this.positionMs = 0,
+    this.durationMs = 0,
+    this.updatedAt,
+    this.source = '',
+  });
+
+  /// Tiến độ 0..1 cho thanh progress (chia 0-an toàn).
+  double get progress =>
+      durationMs > 0 ? (positionMs / durationMs).clamp(0.0, 1.0) : 0.0;
+
+  /// Nhãn tập hiển thị trên thẻ "Đang xem".
+  String get episodeLabel =>
+      season <= 1 ? 'Tập $episodeIndex' : 'Mùa $season · Tập $episodeIndex';
+
+  Watch copyWith({
+    Movie? movie,
+    int? positionMs,
+    int? durationMs,
+    DateTime? updatedAt,
+  }) => Watch(
+    movie: movie ?? this.movie,
+    season: season,
+    episodeIndex: episodeIndex,
+    positionMs: positionMs ?? this.positionMs,
+    durationMs: durationMs ?? this.durationMs,
+    updatedAt: updatedAt ?? this.updatedAt,
+    source: source,
+  );
+
+  Map<String, dynamic> toStore() => {
+    'movie': movie.toStore(),
+    'season': season,
+    'episodeIndex': episodeIndex,
+    'positionMs': positionMs,
+    'durationMs': durationMs,
+    'updatedAt': updatedAt?.toIso8601String(),
+    'source': source,
+  };
+
+  factory Watch.fromStore(Map<String, dynamic> m) => Watch(
+    movie: m['movie'] is Map
+        ? Movie.fromStore(Map<String, dynamic>.from(m['movie']))
+        : Movie.unknown,
+    season: (m['season'] as num?)?.toInt() ?? 1,
+    episodeIndex: (m['episodeIndex'] as num?)?.toInt() ?? 0,
+    positionMs: (m['positionMs'] as num?)?.toInt() ?? 0,
+    durationMs: (m['durationMs'] as num?)?.toInt() ?? 0,
+    updatedAt: DateTime.tryParse(m['updatedAt']?.toString() ?? ''),
+    source: m['source']?.toString() ?? '',
+  );
+}

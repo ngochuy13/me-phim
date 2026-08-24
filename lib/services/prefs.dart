@@ -1,0 +1,76 @@
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../models/category.dart';
+import 'api_types.dart';
+import 'local_watching.dart';
+import 'source/movie_source.dart';
+import 'source/source_registry.dart';
+import 'watch_progress.dart';
+
+/// Lưu/đọc tuỳ chọn người dùng (nguồn đang chọn, bộ lọc) qua [SharedPreferences].
+class Prefs {
+  Prefs._(this._sp);
+
+  final SharedPreferences _sp;
+
+  static const _kSource = 'movie_source';
+  static const _kSort = 'filter_sort';
+  static const _kCategoryId = 'filter_category_id';
+  static const _kCategoryName = 'filter_category_name';
+  static const _kCountryId = 'filter_country_id';
+  static const _kCountryName = 'filter_country_name';
+  static const _kYear = 'filter_year';
+
+  static Future<Prefs> load() async {
+    final sp = await SharedPreferences.getInstance();
+    return Prefs._(sp);
+  }
+
+  // ----- Nguồn phim -----
+
+  MovieSource get source => SourceRegistry.byId(_sp.getString(_kSource));
+
+  Future<void> saveSource(MovieSource s) => _sp.setString(_kSource, s.id);
+
+  // ----- Bộ lọc màn Phim mới -----
+
+  MovieFilter get filter => MovieFilter(
+    sort: _enumByName(SortOption.values, _sp.getString(_kSort)) ??
+        SortOption.latest,
+    category: _category(_kCategoryId, _kCategoryName, kAllCategories),
+    country: _category(_kCountryId, _kCountryName, kAllCountries),
+    year: _sp.getInt(_kYear) ?? 0,
+  );
+
+  Future<void> saveFilter(MovieFilter f) async {
+    await _sp.setString(_kSort, f.sort.name);
+    await _sp.setString(_kCategoryId, f.category.id);
+    await _sp.setString(_kCategoryName, f.category.name);
+    await _sp.setString(_kCountryId, f.country.id);
+    await _sp.setString(_kCountryName, f.country.name);
+    await _sp.setInt(_kYear, f.year);
+  }
+
+  Category _category(String idKey, String nameKey, Category fallback) {
+    final id = _sp.getString(idKey) ?? '';
+    if (id.isEmpty) return fallback;
+    return Category(
+      id: id,
+      name: _sp.getString(nameKey) ?? fallback.name,
+      slug: '',
+    );
+  }
+
+  // ----- Store tiến độ / danh sách xem -----
+
+  late final WatchProgressStore watchProgress = WatchProgressStore(_sp);
+  late final LocalWatchingStore localWatching = LocalWatchingStore(_sp);
+
+  static T? _enumByName<T extends Enum>(List<T> values, String? name) {
+    if (name == null) return null;
+    for (final v in values) {
+      if (v.name == name) return v;
+    }
+    return null;
+  }
+}

@@ -1,0 +1,26 @@
+import '../sources/mamphim/mamphim_backend.dart' show kMamphimSource;
+import 'movie_source.dart';
+
+/// Danh bạ các nguồn phim app hỗ trợ.
+///
+/// **Thêm nguồn mới**: viết `xxx_backend.dart` + `xxx_mapper.dart`, khai một
+/// `MovieSource` trong file backend, rồi thêm đúng một dòng vào [all]. UI, lưu
+/// trữ và facade tự chạy theo.
+class SourceRegistry {
+  SourceRegistry._();
+
+  static const List<MovieSource> all = [
+    kMamphimSource,
+  ];
+
+  /// Nguồn dùng khi chưa có lựa chọn nào được lưu.
+  static const MovieSource fallback = kMamphimSource;
+
+  /// Tra nguồn theo [id] đã lưu. Id lạ (nguồn bị gỡ) -> [fallback].
+  static MovieSource byId(String? id) {
+    for (final s in all) {
+      if (s.id == id) return s;
+    }
+    return fallback;
+  }
+}

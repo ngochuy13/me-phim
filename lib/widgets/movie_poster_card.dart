@@ -1,0 +1,127 @@
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
+
+import '../models/movie.dart';
+
+/// Thẻ poster trong lưới "Phim mới".
+///
+/// Poster cố ý cache theo đúng kích thước hiển thị (`width` đã truyền) qua
+/// `memCacheWidth` — **cấm** load ảnh full-size (vài trăm KB) vào ô ~120px của
+/// lưới. Badge chất lượng + tiến độ tập đè lên ảnh để mắt lướt nhanh ra thông
+/// tin, không cần bấm vào từng phim.
+class MoviePosterCard extends StatelessWidget {
+  final Movie movie;
+  final VoidCallback? onTap;
+  final double width;
+  final double aspectRatio;
+
+  const MoviePosterCard({
+    super.key,
+    required this.movie,
+    this.onTap,
+    this.width = 120,
+    this.aspectRatio = 2 / 3,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: AspectRatio(
+              aspectRatio: aspectRatio,
+              child: _poster(scheme),
+            ),
+          ),
+          const SizedBox(height: 6),
+          _text(context, movie.title, style: Theme.of(context).textTheme.bodyMedium),
+          if (movie.yearLabel.isNotEmpty)
+            _text(
+              context,
+              '${movie.yearLabel} · ${movie.lang.isNotEmpty ? movie.lang : movie.quality}',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: scheme.outline,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _poster(ColorScheme scheme) {
+    if (movie.poster.isEmpty) {
+      return Container(
+        color: scheme.surfaceContainerHighest,
+        child: Icon(Icons.movie_outlined, size: 32, color: scheme.outline),
+      );
+    }
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        CachedNetworkImage(
+          imageUrl: movie.poster,
+          fit: BoxFit.cover,
+          // Cache theo bề rộng ô hiển thị — không kéo ảnh full-size.
+          memCacheWidth: width.toInt(),
+          placeholder: (_, _) => Container(
+            color: scheme.surfaceContainerHighest,
+            child: Icon(Icons.movie_outlined, size: 32, color: scheme.outline),
+          ),
+          errorWidget: (_, _, _) => Container(
+            color: scheme.surfaceContainerHighest,
+            child: Icon(Icons.broken_image_outlined, color: scheme.outline),
+          ),
+        ),
+        // Badge trên cùng — chất lượng (trái) + lang (phải).
+        if (movie.quality.isNotEmpty || movie.lang.isNotEmpty)
+          Positioned(
+            top: 6,
+            left: 6,
+            child: _badge(
+              text: movie.quality.isNotEmpty ? movie.quality : movie.lang,
+            ),
+          ),
+        // Badge dưới — tiến độ tập.
+        if (movie.episodeLabel.isNotEmpty)
+          Positioned(
+            left: 6,
+            right: 6,
+            bottom: 6,
+            child: _badge(text: movie.episodeLabel, filled: true),
+          ),
+      ],
+    );
+  }
+
+  Widget _badge({required String text, bool filled = false}) {
+    final bg = filled ? Colors.black.withValues(alpha: 0.72) : Colors.black.withValues(alpha: 0.55);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        text,
+        style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+    );
+  }
+
+  Widget _text(BuildContext context, String text, {required TextStyle? style}) {
+    return Text(
+      text,
+      style: style,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+  }
+}
