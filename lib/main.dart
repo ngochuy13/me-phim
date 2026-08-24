@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:media_kit/media_kit.dart';
 
 import 'pages/app_shell.dart';
 import 'services/movie_api.dart';
@@ -10,6 +11,8 @@ import 'theme/app_theme.dart';
 /// qua `MovieApi.onSourceChanged` để HomePage nạp danh sách theo nguồn mới.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // media_kit cần khởi tạo 1 lần trước khi dùng player (libmpv native).
+  MediaKit.ensureInitialized();
   final prefs = await Prefs.load();
   final api = MovieApi(source: prefs.source);
   runApp(MePhimApp(prefs: prefs, api: api));

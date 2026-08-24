@@ -40,6 +40,9 @@ dependencies:
   connectivity_plus: ^7.3.1
   video_player: ^2.9.2
   chewie: ^1.8.5
+  media_kit: ^1.2.6
+  media_kit_video: ^2.0.1
+  media_kit_libs_video: ^1.0.7
 
 dev_dependencies:
   flutter_test:

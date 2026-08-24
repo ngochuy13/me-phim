@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:chewie/chewie.dart';
 import 'package:flutter/material.dart';
-import 'package:video_player/video_player.dart';
+import 'package:media_kit/media_kit.dart';
+import 'package:media_kit_video/media_kit_video.dart';
 
 import '../models/episode.dart';
 import '../models/movie.dart';
@@ -12,8 +12,8 @@ import '../services/movie_api.dart';
 import '../services/prefs.dart';
 import '../widgets/status_views.dart';
 
-/// Màn phát video với `video_player` + `chewie`. Mamphim trả link **m3u8** trực
-/// tiếp (không phải embed) nên dùng player native là được — không cần webview.
+/// Màn phát video với `media_kit` (libmpv) — phát HLS **m3u8** native trên cả
+/// macOS lẫn iOS (video_player/chewie không chạy được HLS trên desktop).
 ///
 /// Lưu vị trí xem: mỗi ~5s và lúc thoát (`dispose`) ghi qua [WatchProgressStore]
 /// (vị trí mịn để seek lại) và [LocalWatchingStore] (bản tĩnh để render thẻ
@@ -36,10 +36,16 @@ class PlayerPage extends StatefulWidget {
 }
 
 class _PlayerPageState extends State<PlayerPage> {
-  VideoPlayerController? _video;
-  ChewieController? _chewie;
+  final Player _player = Player();
+  VideoController? _videoController;
   bool _loading = true;
   Object? _error;
+
+  Duration _lastPosition = Duration.zero;
+  Duration _duration = Duration.zero;
+  StreamSubscription<Duration>? _posSub;
+  StreamSubscription<Duration?>? _durSub;
+  StreamSubscription<PlaylistMode>? _modeSub;
 
   static const Duration _saveInterval = Duration(seconds: 5);
   Timer? _saveTimer;
@@ -67,28 +73,17 @@ class _PlayerPageState extends State<PlayerPage> {
         'Lấy link phát "${widget.episode.label}": ${url.split('/').last}',
       );
       if (!mounted) return;
-      // Bước 2: mở video.
-      final video = VideoPlayerController.networkUrl(Uri.parse(url));
-      await video.initialize();
-      if (!mounted) {
-        video.dispose();
-        return;
-      }
-      final chewie = ChewieController(
-        videoPlayerController: video,
-        autoPlay: true,
-        allowMuting: true,
-        allowPlaybackSpeedChanging: true,
-        aspectRatio: video.value.aspectRatio,
-      );
-      setState(() {
-        _video = video;
-        _chewie = chewie;
-        _loading = false;
-      });
+      // Bước 2: gắn video controller + mở stream.
+      final videoController = VideoController(_player);
+      _videoController = videoController;
+      await _player.open(Media(url));
+      if (!mounted) return;
+      setState(() => _loading = false);
+      _attachListeners();
       _restoreProgress();
       _startSaving();
     } catch (e) {
+      AppLog.instance.error('Player', 'Lỗi mở phát: $e');
       if (!mounted) return;
       setState(() {
         _loading = false;
@@ -97,22 +92,28 @@ class _PlayerPageState extends State<PlayerPage> {
     }
   }
 
+  /// Theo dõi vị trí/duration để render + lưu tiến độ khi thoát dùng giá trị mới.
+  void _attachListeners() {
+    _posSub = _player.stream.position.listen((d) => _lastPosition = d);
+    _durSub = _player.stream.duration.listen((d) => _duration = d);
+    _modeSub = _player.stream.playlistMode.listen((_) {});
+  }
+
   /// Mở lại tập đang dở -> seek đúng chỗ cũ (nếu tập khớp và có vị trí lưu).
-  void _restoreProgress() {
+  Future<void> _restoreProgress() async {
     final spot = widget.prefs.watchProgress.spot(
       widget.api.source,
       movieId: widget.movie.id,
       season: widget.episode.season,
       episodeIndex: widget.episode.index,
     );
-    final pos = spot?.positionMs ?? 0;
-    final controller = _video;
-    if (pos > 0 && controller != null && controller.value.isInitialized) {
-      // Chỉ seek nếu chưa xem gần hết — tránh jump về cuối phim.
-      final durMs = controller.value.duration.inMilliseconds;
-      if (durMs <= 0 || pos < durMs - 15000) {
-        controller.seekTo(Duration(milliseconds: pos));
-      }
+    final posMs = spot?.positionMs ?? 0;
+    if (posMs <= 0) return;
+    // Chỉ seek nếu chưa xem gần hết — tránh jump về cuối phim.
+    final durMs = _duration.inMilliseconds;
+    if (durMs <= 0 || posMs < durMs - 15000) {
+      await _player.seek(Duration(milliseconds: posMs));
+      _lastPosition = Duration(milliseconds: posMs);
     }
   }
 
@@ -122,10 +123,8 @@ class _PlayerPageState extends State<PlayerPage> {
 
   /// Ghi tiến độ hiện tại — lẫn vị trí mịn lẫn bản tĩnh cho tab "Đang xem".
   void _saveProgress() {
-    final controller = _video;
-    if (controller == null || !controller.value.isInitialized) return;
-    final pos = controller.value.position.inMilliseconds;
-    final dur = controller.value.duration.inMilliseconds;
+    final pos = _lastPosition.inMilliseconds;
+    final dur = _duration.inMilliseconds;
     if (pos > 0 && dur > 0) {
       AppLog.instance.info(
         'Tiến độ',
@@ -141,11 +140,10 @@ class _PlayerPageState extends State<PlayerPage> {
       positionMs: pos,
       durationMs: dur,
     );
-    final movie = widget.movie;
     widget.prefs.localWatching.record(
       widget.api.source.id,
       watch: Watch(
-        movie: movie,
+        movie: widget.movie,
         season: widget.episode.season,
         episodeIndex: widget.episode.index,
         positionMs: pos,
@@ -159,13 +157,13 @@ class _PlayerPageState extends State<PlayerPage> {
   @override
   void dispose() {
     _saveTimer?.cancel();
-    if (_video != null &&
-        _video!.value.isInitialized &&
-        _video!.value.position.inMilliseconds > 3000) {
+    if (_lastPosition.inMilliseconds > 3000) {
       _saveProgress(); // ghi lần cuối trước khi thoát
     }
-    _chewie?.dispose();
-    _video?.dispose();
+    _posSub?.cancel();
+    _durSub?.cancel();
+    _modeSub?.cancel();
+    _player.dispose();
     super.dispose();
   }
 
@@ -190,17 +188,12 @@ class _PlayerPageState extends State<PlayerPage> {
     if (_error != null) {
       return ErrorView(message: ErrorView.friendly(_error!), onRetry: _load);
     }
-    final chewie = _chewie!;
-    final ratio =
-        chewie.aspectRatio ??
-        (chewie.videoPlayerController.value.isInitialized
-            ? chewie.videoPlayerController.value.aspectRatio
-            : 16 / 9);
+    final controller = _videoController!;
     return Column(
       children: [
         AspectRatio(
-          aspectRatio: ratio,
-          child: Chewie(controller: chewie),
+          aspectRatio: 16 / 9,
+          child: Video(controller: controller, controls: MaterialVideoControls),
         ),
         Padding(
           padding: const EdgeInsets.all(16),
