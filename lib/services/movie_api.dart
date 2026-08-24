@@ -4,6 +4,7 @@ import '../models/category.dart';
 import '../models/episode.dart';
 import '../models/movie.dart';
 import 'api_types.dart';
+import 'app_log.dart';
 import 'movie_backend.dart';
 import 'source/movie_source.dart';
 import 'source/source_capabilities.dart';
@@ -56,6 +57,10 @@ class MovieApi {
     _impl.dispose();
     _source = s;
     _impl = _build(s);
+    AppLog.instance.info(
+      'Nguồn',
+      'Chuyển sang "${s.label}" (${s.host})',
+    );
     onSourceChanged?.call();
   }
 

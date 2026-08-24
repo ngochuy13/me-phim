@@ -8,6 +8,10 @@ class Breakpoints {
   static const double medium = 720;
   static const double expanded = 1080;
 
+  /// Có dùng bố cục desktop (điều hướng bên trái, nhiều cột) hay không.
+  static bool isWide(BuildContext context) =>
+      MediaQuery.sizeOf(context).width >= medium;
+
   /// Số cột lưới phim theo bề rộng nội dung.
   ///
   /// **Cap cứng ở 4** — poster phim dọc hơn bìa truyện, quá nhiều cột làm ô

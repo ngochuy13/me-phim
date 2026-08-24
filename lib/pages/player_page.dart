@@ -7,6 +7,7 @@ import 'package:video_player/video_player.dart';
 import '../models/episode.dart';
 import '../models/movie.dart';
 import '../models/watch.dart';
+import '../services/app_log.dart';
 import '../services/movie_api.dart';
 import '../services/prefs.dart';
 import '../widgets/status_views.dart';
@@ -61,6 +62,10 @@ class _PlayerPageState extends State<PlayerPage> {
       if (url == null || url.isEmpty) {
         throw const ApiException('Nguồn không trả link phát cho tập này.');
       }
+      AppLog.instance.success(
+        'Player',
+        'Lấy link phát "${widget.episode.label}": ${url.split('/').last}',
+      );
       if (!mounted) return;
       // Bước 2: mở video.
       final video = VideoPlayerController.networkUrl(Uri.parse(url));
@@ -121,6 +126,13 @@ class _PlayerPageState extends State<PlayerPage> {
     if (controller == null || !controller.value.isInitialized) return;
     final pos = controller.value.position.inMilliseconds;
     final dur = controller.value.duration.inMilliseconds;
+    if (pos > 0 && dur > 0) {
+      AppLog.instance.info(
+        'Tiến độ',
+        '${widget.movie.title} · ${widget.episode.label}: '
+            '$pos ms / $dur ms',
+      );
+    }
     widget.prefs.watchProgress.save(
       widget.api.source,
       movieId: widget.movie.id,

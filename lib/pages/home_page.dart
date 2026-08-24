@@ -269,32 +269,44 @@ class _HomePageState extends State<HomePage> {
     }
     return RefreshIndicator(
       onRefresh: _onRefresh,
-      child: GridView.builder(
-        controller: _scroll,
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
-        physics: const AlwaysScrollableScrollPhysics(),
-        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-          maxCrossAxisExtent: 160,
-          mainAxisSpacing: 16,
-          crossAxisSpacing: 12,
-          childAspectRatio: 0.58,
-        ),
-        itemCount: _movies.length + (_hasMore ? 1 : 0),
-        itemBuilder: (context, i) {
-          if (i >= _movies.length) {
-            return const Center(
-              child: Padding(
-                padding: EdgeInsets.all(12),
-                child: SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(strokeWidth: 2.5),
-                ),
-              ),
-            );
-          }
-          final movie = _movies[i];
-          return MoviePosterCard(movie: movie, onTap: () => _openDetail(movie));
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // Cột theo bề rộng thực (cap 4) — không dùng MaxCrossAxisExtent nữa
+          // vì trên màn rộng nó sinh quá nhiều cột, item nhỏ xíu xấu.
+          final columns = Breakpoints.movieColumns(constraints.maxWidth);
+          // Poster dọc (2:3) + 2 dòng text dưới — tỉ lệ cố định cho cell đủ cao.
+          const ratio = 0.58;
+          return GridView.builder(
+            controller: _scroll,
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+            physics: const AlwaysScrollableScrollPhysics(),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: columns,
+              mainAxisSpacing: 16,
+              crossAxisSpacing: 12,
+              childAspectRatio: ratio,
+            ),
+            itemCount: _movies.length + (_hasMore ? 1 : 0),
+            itemBuilder: (context, i) {
+              if (i >= _movies.length) {
+                return const Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(12),
+                    child: SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(strokeWidth: 2.5),
+                    ),
+                  ),
+                );
+              }
+              final movie = _movies[i];
+              return MoviePosterCard(
+                movie: movie,
+                onTap: () => _openDetail(movie),
+              );
+            },
+          );
         },
       ),
     );
@@ -310,28 +322,34 @@ class _HomePageState extends State<HomePage> {
   }
 }
 
-/// Placeholder shimmer cho lưới khi đang nạp bản đầu.
+/// Placeholder shimmer cho lưới khi đang nạp bản đầu — giữ đúng số cột với
+/// lưới thật để khi dữ liệu về không bị nhảy layout.
 class _GridPlaceholder extends StatelessWidget {
   const _GridPlaceholder();
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return GridView.builder(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
-      physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 160,
-        mainAxisSpacing: 16,
-        crossAxisSpacing: 12,
-        childAspectRatio: 0.58,
-      ),
-      itemCount: 12,
-      itemBuilder: (_, _) => Container(
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(12),
-        ),
-      ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = Breakpoints.movieColumns(constraints.maxWidth);
+        return GridView.builder(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns,
+            mainAxisSpacing: 16,
+            crossAxisSpacing: 12,
+            childAspectRatio: 0.58,
+          ),
+          itemCount: columns * 3,
+          itemBuilder: (_, _) => Container(
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(AppCard.radius),
+            ),
+          ),
+        );
+      },
     );
   }
 }

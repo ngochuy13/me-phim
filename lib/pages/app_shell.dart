@@ -2,11 +2,16 @@ import 'package:flutter/material.dart';
 
 import '../services/movie_api.dart';
 import '../services/prefs.dart';
+import '../theme/app_theme.dart';
+import '../utils/responsive.dart';
 import 'home_page.dart';
+import 'log_page.dart';
 import 'source_page.dart';
 import 'watching_page.dart';
 
-/// Khung điều hướng chính: thanh dưới 3 tab, giữ trạng thái khi chuyển tab.
+/// Khung điều hướng chính — port bố cục từ `me-truyen-chu`:
+/// **desktop/tablet ngang dùng thanh bên trái (NavigationRail)**, điện thoại
+/// dùng thanh dưới. Giữ trạng thái khi chuyển tab qua `IndexedStack` (lazy build).
 class AppShell extends StatefulWidget {
   final MovieApi api;
   final Prefs prefs;
@@ -61,39 +66,78 @@ class _AppShellState extends State<AppShell> {
     super.dispose();
   }
 
+  static const _destinations = [
+    (icon: Icons.movie_outlined, active: Icons.movie_rounded, label: 'Phim mới'),
+    (
+      icon: Icons.play_circle_outline,
+      active: Icons.play_circle,
+      label: 'Đang xem',
+    ),
+    (icon: Icons.storage_outlined, active: Icons.storage_rounded, label: 'Nguồn'),
+    (
+      icon: Icons.receipt_long_outlined,
+      active: Icons.receipt_long_rounded,
+      label: 'Log',
+    ),
+  ];
+
+  // IndexedStack giữ nguyên tab đã dựng nên chuyển qua lại không mất trạng
+  // thái; tab chưa mở là ô rỗng (lazy) để không gọi API trước khi cần.
+  Widget get _content => IndexedStack(
+    index: _index,
+    children: [
+      for (var i = 0; i < _destinations.length; i++)
+        _built.contains(i) ? _pageAt(i) : const SizedBox.shrink(),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
-    // IndexedStack giữ nguyên tab đã dựng nên chuyển qua lại không mất trạng
-    // thái; tab chưa mở là ô rỗng (lazy).
-    final content = IndexedStack(
-      index: _index,
-      children: [
-        for (var i = 0; i < 3; i++)
-          _built.contains(i) ? _pageAt(i) : const SizedBox.shrink(),
-      ],
-    );
+    // Desktop / tablet ngang: thanh điều hướng bên trái (giống app đọc truyện).
+    if (Breakpoints.isWide(context)) {
+      final extended = MediaQuery.sizeOf(context).width >= Breakpoints.expanded;
+      return Scaffold(
+        body: Row(
+          children: [
+            NavigationRail(
+              extended: extended,
+              minExtendedWidth: 190,
+              selectedIndex: _index,
+              onDestinationSelected: _select,
+              labelType: extended
+                  ? NavigationRailLabelType.none
+                  : NavigationRailLabelType.all,
+              groupAlignment: -0.85,
+              leading: _BrandLogo(extended: extended),
+              destinations: [
+                for (final d in _destinations)
+                  NavigationRailDestination(
+                    icon: Icon(d.icon),
+                    selectedIcon: Icon(d.active),
+                    label: Text(d.label),
+                  ),
+              ],
+            ),
+            const VerticalDivider(width: 1),
+            Expanded(child: _content),
+          ],
+        ),
+      );
+    }
 
+    // Điện thoại: thanh điều hướng dưới cùng.
     return Scaffold(
-      body: content,
+      body: _content,
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: _select,
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.movie_outlined),
-            selectedIcon: Icon(Icons.movie_rounded),
-            label: 'Phim mới',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.play_circle_outline),
-            selectedIcon: Icon(Icons.play_circle),
-            label: 'Đang xem',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.storage_outlined),
-            selectedIcon: Icon(Icons.storage_rounded),
-            label: 'Nguồn',
-          ),
+        destinations: [
+          for (final d in _destinations)
+            NavigationDestination(
+              icon: Icon(d.icon),
+              selectedIcon: Icon(d.active),
+              label: d.label,
+            ),
         ],
       ),
     );
@@ -111,9 +155,47 @@ class _AppShellState extends State<AppShell> {
       refreshTrigger: _watchingRefresh,
       onEmptyAction: _gotoNew,
     ),
-    _ => SourcePage(api: widget.api, prefs: widget.prefs),
+    2 => SourcePage(api: widget.api, prefs: widget.prefs),
+    _ => const LogPage(),
   };
 
   /// Nút empty-state của "Đang xem" nhảy sang tab Phim mới.
   void _gotoNew() => _select(0);
+}
+
+/// Logo thương hiệu — hộp bo góc accent xanh chứa icon phim, đặt đầu thanh bên.
+class _BrandLogo extends StatelessWidget {
+  final bool extended;
+  const _BrandLogo({required this.extended});
+
+  @override
+  Widget build(BuildContext context) {
+    final logo = Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(
+        gradient: AppTheme.brandGradient,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: const Icon(Icons.movie_rounded, color: Colors.white, size: 22),
+    );
+    return Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: extended ? 16 : 8,
+        vertical: 12,
+      ),
+      child: Row(
+        children: [
+          logo,
+          if (extended) ...[
+            const SizedBox(width: 10),
+            Text(
+              'MePhim',
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }

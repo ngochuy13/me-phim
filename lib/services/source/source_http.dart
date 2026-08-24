@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:http/http.dart' as http;
 
 import '../api_types.dart';
+import '../app_log.dart';
 import '../movie_backend.dart';
 
 /// Đầu gọi HTTP dùng chung cho mọi nguồn: dựng URL, gắn header, timeout, log,
@@ -161,12 +162,25 @@ mixin SourceHttp on MovieBackend {
   }
 
   void _log(String method, Uri uri, {int? status, Object? error}) {
+    final path = uri.replace(queryParameters: null).toString();
+    if (error != null) {
+      final msg = error.toString().split('\n').first;
+      AppLog.instance.error(logName, '$method $path — $msg');
+    } else {
+      final ok = status != null && status < 400;
+      AppLog.instance.write(
+        ok ? AppLogLevel.success : AppLogLevel.warn,
+        logName,
+        '$method $path → $status',
+      );
+    }
     if (!kDebugMode) return;
     final result = error != null ? 'ERR $error' : 'HTTP $status';
     developer.log('$method $uri  ->  $result', name: logName);
   }
 
   void _logHostSwitch(String host) {
+    AppLog.instance.warn(logName, 'Chuyển sang host dự phòng: $host');
     if (!kDebugMode) return;
     developer.log('Chuyển sang host dự phòng: $host', name: logName);
   }

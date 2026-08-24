@@ -7,7 +7,12 @@ import 'package:me_phim/services/movie_api.dart';
 import 'package:me_phim/services/prefs.dart';
 
 void main() {
-  testWidgets('App boots with 3 navigation destinations', (tester) async {
+  testWidgets('App boots with 4 navigation destinations', (tester) async {
+    // Ép cửa sổ hẹp (điện thoại) để shell hiện thanh điều hướng dưới.
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
     // SharedPreferences chưa có gì -> nguồn fallback, chưa có lịch sử xem.
     SharedPreferences.setMockInitialValues({});
     final prefs = await Prefs.load();
@@ -16,7 +21,7 @@ void main() {
     await tester.pumpWidget(MePhimApp(prefs: prefs, api: api));
     await tester.pump();
 
-    // Thanh điều hướng có đủ 3 tab.
-    expect(find.byType(NavigationDestination), findsNWidgets(3));
+    // Thanh điều hướng có đủ 4 tab (Phim mới, Đang xem, Nguồn, Log).
+    expect(find.byType(NavigationDestination), findsNWidgets(4));
   });
 }

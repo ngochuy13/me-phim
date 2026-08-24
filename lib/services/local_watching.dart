@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/watch.dart';
+import 'app_log.dart';
 import 'json.dart';
 
 /// Danh sách "Đang xem" **cục bộ, dùng chung cho mọi nguồn**.
@@ -37,11 +38,16 @@ class LocalWatchingStore {
     if (items.length > _maxEntries) {
       items.removeRange(_maxEntries, items.length);
     }
+    AppLog.instance.info(
+      'Đang xem',
+      '${watch.movie.title} · ${watch.episodeLabel}',
+    );
     await _sp.setString(_kKey, jsonEncode(items));
   }
 
   /// Xoá một mục — dùng khi người dùng swipe bỏ khỏi "Đang xem".
   Future<void> remove(String sourceId, String movieId) async {
+    AppLog.instance.warn('Đang xem', 'Xoá khỏi danh sách: $movieId');
     final items = _raw()
       ..removeWhere(
         (m) => m['source'] == sourceId && m['movie']?['id'] == movieId,
