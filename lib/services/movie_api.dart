@@ -57,10 +57,7 @@ class MovieApi {
     _impl.dispose();
     _source = s;
     _impl = _build(s);
-    AppLog.instance.info(
-      'Nguồn',
-      'Chuyển sang "${s.label}" (${s.host})',
-    );
+    AppLog.instance.info('Nguồn', 'Chuyển sang "${s.label}" (${s.host})');
     onSourceChanged?.call();
   }
 

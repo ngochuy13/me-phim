@@ -67,13 +67,21 @@ class _AppShellState extends State<AppShell> {
   }
 
   static const _destinations = [
-    (icon: Icons.movie_outlined, active: Icons.movie_rounded, label: 'Phim mới'),
+    (
+      icon: Icons.movie_outlined,
+      active: Icons.movie_rounded,
+      label: 'Phim mới',
+    ),
     (
       icon: Icons.play_circle_outline,
       active: Icons.play_circle,
       label: 'Đang xem',
     ),
-    (icon: Icons.storage_outlined, active: Icons.storage_rounded, label: 'Nguồn'),
+    (
+      icon: Icons.storage_outlined,
+      active: Icons.storage_rounded,
+      label: 'Nguồn',
+    ),
     (
       icon: Icons.receipt_long_outlined,
       active: Icons.receipt_long_rounded,
@@ -189,10 +197,7 @@ class _BrandLogo extends StatelessWidget {
           logo,
           if (extended) ...[
             const SizedBox(width: 10),
-            Text(
-              'MePhim',
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
+            Text('MePhim', style: Theme.of(context).textTheme.titleSmall),
           ],
         ],
       ),

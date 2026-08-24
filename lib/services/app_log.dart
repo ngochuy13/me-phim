@@ -47,7 +47,12 @@ class AppLog {
 
   void write(AppLogLevel level, String tag, String message) {
     _entries.add(
-      AppLogEntry(time: DateTime.now(), level: level, tag: tag, message: message),
+      AppLogEntry(
+        time: DateTime.now(),
+        level: level,
+        tag: tag,
+        message: message,
+      ),
     );
     if (_entries.length > maxEntries) {
       _entries.removeRange(0, _entries.length - maxEntries);
@@ -55,10 +60,12 @@ class AppLog {
     _revision.value++;
   }
 
-  void info(String tag, String message) => write(AppLogLevel.info, tag, message);
+  void info(String tag, String message) =>
+      write(AppLogLevel.info, tag, message);
   void success(String tag, String message) =>
       write(AppLogLevel.success, tag, message);
-  void warn(String tag, String message) => write(AppLogLevel.warn, tag, message);
+  void warn(String tag, String message) =>
+      write(AppLogLevel.warn, tag, message);
   void error(String tag, String message) =>
       write(AppLogLevel.error, tag, message);
 

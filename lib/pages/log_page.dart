@@ -106,10 +106,12 @@ class _LogPageState extends State<LogPage> {
         if (items.isEmpty) {
           return Center(
             child: Text(
-              filter == null ? 'Chưa có nhật ký.' : 'Không có dòng "$_filterName".',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: context.palette.textFaint,
-                  ),
+              filter == null
+                  ? 'Chưa có nhật ký.'
+                  : 'Không có dòng "$_filterName".',
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: context.palette.textFaint),
             ),
           );
         }
@@ -117,7 +119,8 @@ class _LogPageState extends State<LogPage> {
         return ListView.builder(
           padding: const EdgeInsets.symmetric(vertical: 4),
           itemCount: items.length,
-          itemBuilder: (context, i) => _LogRow(entry: items[items.length - 1 - i]),
+          itemBuilder: (context, i) =>
+              _LogRow(entry: items[items.length - 1 - i]),
         );
       },
     );
@@ -183,10 +186,7 @@ class _LogRow extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 1),
-                  Text(
-                    entry.message,
-                    style: theme.textTheme.bodySmall,
-                  ),
+                  Text(entry.message, style: theme.textTheme.bodySmall),
                 ],
               ),
             ),
