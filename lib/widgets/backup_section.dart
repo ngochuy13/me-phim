@@ -1,7 +1,9 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../services/backup.dart';
@@ -71,21 +73,32 @@ class BackupSection extends StatelessWidget {
   }
 
   /// Xuất toàn bộ dữ liệu xem ra một file JSON do người dùng chọn chỗ lưu.
+  ///
+  /// `file_picker` ghi bytes chỉ trên Android/iOS (`file_picker_io.dart`); trên
+  /// desktop `saveFile(bytes:)` ném `UnsupportedError` (macOS) hoặc trả đường
+  /// dẫn ảo chưa ghi gì (Linux/Windows). Nên desktop tự ghi bằng `dart:io`, còn
+  /// mobile mới đưa `bytes` cho picker ghi — xem [file_picker_macos.dart:82].
   Future<void> _export(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
       final json = BackupService(prefs).exportJson();
-      // `bytes` bắt buộc trên Android/iOS và cũng là cách file_picker tự ghi
-      // file trên desktop -> truyền luôn, khỏi phải tự mở dart:io theo nền tảng.
-      final saved = await FilePicker.saveFile(
+      final now = DateTime.now();
+      final bytes = Uint8List.fromList(utf8.encode(json));
+      final isDesktop =
+          !kIsWeb &&
+          (Platform.isMacOS || Platform.isLinux || Platform.isWindows);
+      // `bytes` bắt buộc trên Android/iOS — nơi picker tự ghi file. Desktop:
+      // không truyền bytes, chỉ xin đường dẫn rồi tự ghi (xem doc ở trên).
+      final saved = await FilePicker.platform.saveFile(
         dialogTitle: 'Lưu file sao lưu',
-        fileName: BackupService.fileNameFor(DateTime.now()),
-        bytes: Uint8List.fromList(utf8.encode(json)),
+        fileName: BackupService.fileNameFor(now),
+        bytes: isDesktop ? null : bytes,
         type: FileType.custom,
         allowedExtensions: const ['json'],
         lockParentWindow: true,
       );
       if (saved == null) return; // người dùng bấm huỷ
+      if (isDesktop) await File(saved).writeAsString(json);
       messenger.showSnackBar(SnackBar(content: Text('Đã lưu sao lưu: $saved')));
     } catch (e) {
       messenger.showSnackBar(
@@ -100,7 +113,7 @@ class BackupSection extends StatelessWidget {
     try {
       // `withData` để lấy bytes trên cả mobile lẫn desktop — trên Android
       // đường dẫn trả về là URI của SAF, mở bằng dart:io không chắc chắn.
-      final picked = await FilePicker.pickFiles(
+      final picked = await FilePicker.platform.pickFiles(
         dialogTitle: 'Chọn file sao lưu',
         type: FileType.custom,
         allowedExtensions: const ['json'],
@@ -118,6 +131,7 @@ class BackupSection extends StatelessWidget {
       // Giải mã + kiểm định dạng TRƯỚC khi hỏi: file hỏng thì đừng bắt người
       // dùng trả lời hộp thoại rồi mới báo lỗi.
       final data = BackupService.decode(utf8.decode(bytes));
+      if (!context.mounted) return;
       final restoreSettings = await _askRestoreSettings(context);
       if (restoreSettings == null) return; // huỷ
 

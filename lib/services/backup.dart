@@ -146,7 +146,8 @@ class BackupService {
 
 /// Kết quả một lượt nhập — để báo cho người dùng đúng cái đã đổi.
 class BackupReport {
-  /// Số phim trong "Đang xem" được thêm mới hoặc đẩy tiến độ lên.
+  /// Số phim trong "Đang xem" **được đổi** bởi lượt nhập — thêm mới hoặc đẩy
+  /// tiến độ/tập lên (xem mới hơn). Mục không đổi thì không đếm.
   final int watching;
 
   /// Số tập được cập nhật chỗ xem dở.

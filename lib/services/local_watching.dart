@@ -70,7 +70,7 @@ class LocalWatchingStore {
     String sourceLane = '',
   }) async {
     final own = _raw();
-    var added = 0;
+    var changed = 0;
     for (final raw in imported) {
       final source = Json.text(raw['source'], or: sourceLane);
       if (source.isEmpty) continue; // mục không rõ nguồn -> bỏ, đừng đoán bừa
@@ -86,12 +86,16 @@ class LocalWatchingStore {
       if (found < 0) {
         // Mục mới — trước hết theo thời điểm file (đưa lên đầu theo ngày xem).
         own.add({...raw, 'source': source});
-        added++;
+        changed++;
       } else {
+        // Mục đã có: chỉ ghi đè khi file xem *gần hơn* — hòn đá là `changed` để
+        // báo cáo nhập không lầm tưởng "không có gì mới" khi chỉ đẩy tiến độ.
         final ownT = Json.date(own[found]['updatedAt']);
         final inT = Json.date(raw['updatedAt']);
-        if (inT != null && inT.isAfter(ownT ?? DateTime.fromMillisecondsSinceEpoch(0))) {
+        if (inT != null &&
+            inT.isAfter(ownT ?? DateTime.fromMillisecondsSinceEpoch(0))) {
           own[found] = {...raw, 'source': source};
+          changed++;
         }
       }
     }
@@ -105,7 +109,7 @@ class LocalWatchingStore {
       own.removeRange(_maxEntries, own.length);
     }
     await _sp.setString(_kKey, jsonEncode(own));
-    return added;
+    return changed;
   }
 
   List<Map<String, dynamic>> _raw() {
