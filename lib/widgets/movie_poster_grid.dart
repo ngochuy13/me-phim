@@ -5,6 +5,28 @@ import '../theme/tokens.dart';
 import '../utils/responsive.dart';
 import 'movie_poster_card.dart';
 
+/// Bố cục lưới poster dùng chung — số cột theo bề rộng, tỉ lệ ô, cache poster
+/// đúng cỡ hiển thị. [movieGridOf] dựng một [SliverGridDelegate] từ bề rộng;
+/// [cellWidthFor] tính bề rộng thực mỗi ô để cache ảnh khỏi upscale nhoè.
+abstract final class MovieGridLayout {
+  static const double ratio = 0.58;
+
+  static int columns(double width) => Breakpoints.movieColumns(width);
+
+  static double cellWidth(double totalWidth, int columns) =>
+      (totalWidth - 12 * 2 - (columns - 1) * 12) / columns;
+
+  static SliverGridDelegate delegate(double totalWidth) {
+    final columns = Breakpoints.movieColumns(totalWidth);
+    return SliverGridDelegateWithFixedCrossAxisCount(
+      crossAxisCount: columns,
+      mainAxisSpacing: 16,
+      crossAxisSpacing: 12,
+      childAspectRatio: ratio,
+    );
+  }
+}
+
 /// Lưới poster phim dùng chung cho mọi màn danh sách (Home + Search + gợi ý).
 ///
 /// Gom bố cục giống nhau — số cột theo bề rộng, tỉ lệ ô, cache poster đúng cỡ
@@ -42,10 +64,9 @@ class MoviePosterGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final columns = Breakpoints.movieColumns(constraints.maxWidth);
-        const ratio = 0.58;
-        final cellWidth =
-            (constraints.maxWidth - 12 * 2 - (columns - 1) * 12) / columns;
+        final width = constraints.maxWidth;
+        final columns = MovieGridLayout.columns(width);
+        final cellWidth = MovieGridLayout.cellWidth(width, columns);
         final physics = shrinkWrap
             ? const NeverScrollableScrollPhysics()
             : alwaysScrollable
@@ -56,35 +77,32 @@ class MoviePosterGrid extends StatelessWidget {
           shrinkWrap: shrinkWrap,
           physics: physics,
           padding: EdgeInsets.fromLTRB(12, topPadding, 12, 24),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: columns,
-            mainAxisSpacing: 16,
-            crossAxisSpacing: 12,
-            childAspectRatio: ratio,
-          ),
+          gridDelegate: MovieGridLayout.delegate(width),
           itemCount: movies.length + (hasMore ? 1 : 0),
-          itemBuilder: (context, i) {
-            if (i >= movies.length) {
-              return const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(12),
-                  child: SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(strokeWidth: 2.5),
-                  ),
-                ),
-              );
-            }
-            final movie = movies[i];
-            return MoviePosterCard(
-              movie: movie,
-              width: cellWidth,
-              onTap: () => onTap(movie),
-            );
-          },
+          itemBuilder: (context, i) => _cell(i, cellWidth: cellWidth),
         );
       },
+    );
+  }
+
+  Widget _cell(int i, {required double cellWidth}) {
+    if (i >= movies.length) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(12),
+          child: SizedBox(
+            width: 22,
+            height: 22,
+            child: CircularProgressIndicator(strokeWidth: 2.5),
+          ),
+        ),
+      );
+    }
+    final movie = movies[i];
+    return MoviePosterCard(
+      movie: movie,
+      width: cellWidth,
+      onTap: () => onTap(movie),
     );
   }
 }

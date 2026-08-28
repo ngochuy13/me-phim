@@ -5,6 +5,7 @@ import '../models/movie.dart';
 import '../services/movie_api.dart';
 import '../services/prefs.dart';
 import '../theme/tokens.dart';
+import '../widgets/movie_hero_carousel.dart';
 import '../widgets/movie_poster_grid.dart';
 import '../widgets/status_views.dart';
 import 'detail_page.dart';
@@ -39,6 +40,14 @@ class _HomePageState extends State<HomePage> {
   int _page = 1;
   bool _hasMore = true;
 
+  /// Phim cho banner quay "Xem nhiều" — tải một lần khi mở Home, không chặn
+  /// lưới (thiếu thì ẩn banner, lỗi thì nuốt im — banner là phụ).
+  List<Movie> _hero = const [];
+  bool _heroReady = false;
+  /// Tăng mỗi lần bắt đầu nạp hero — lời gọi cũ trả về sau thì bị bỏ (banner
+  /// không ghi đè bằng phim của nguồn trước đó khi đổi nguồn nhanh).
+  int _heroLoadGen = 0;
+
   @override
   void initState() {
     super.initState();
@@ -46,6 +55,7 @@ class _HomePageState extends State<HomePage> {
     _scroll.addListener(_onScroll);
     _load(initial: true);
     _loadFacets();
+    _loadHero();
     // Đổi nguồn -> nạp lại cả bộ lọc thể loại/quốc gia lẫn danh sách theo nguồn mới.
     widget.refreshTrigger?.addListener(_onSourceChanged);
   }
@@ -61,6 +71,29 @@ class _HomePageState extends State<HomePage> {
   void _onSourceChanged() {
     _load(initial: true);
     _loadFacets();
+    _loadHero();
+  }
+
+  /// Nạp phim "xem nhiều" cho banner quay. Nguồn không hỗ trợ sort này thì bỏ
+  /// qua; lỗi mạng nuốt im — banner không làm hỏng lưới phim chính.
+  Future<void> _loadHero() async {
+    if (!widget.api.can.sorts.contains(SortOption.mostViewed)) return;
+    final gen = ++_heroLoadGen;
+    try {
+      final list = await widget.api.fetchMovies(
+        filter: const MovieFilter(sort: SortOption.mostViewed),
+        page: 1,
+      );
+      // Bỏ lời gọi cũ trả về muộn (đổi nguồn giữa chừng) — chỉ chấp nhận kết
+      // quả của lần nạp mới nhất để banner không ghi đè bằng phim sai nguồn.
+      if (!mounted || gen != _heroLoadGen) return;
+      setState(() {
+        _hero = list.take(6).toList();
+        _heroReady = true;
+      });
+    } catch (_) {
+      // Ẩn banner khi không tải được là chấp nhận được.
+    }
   }
 
   void _onScroll() {
@@ -162,6 +195,9 @@ class _HomePageState extends State<HomePage> {
       body: Column(
         children: [
           if (widget.api.can.hasAnyFilter) _filterBar(),
+          // Banner quay "Xem nhiều" — cố định phía trên lưới. Rỗng/lỗi thì ẩn.
+          if (_heroReady && _hero.isNotEmpty)
+            MovieHeroCarousel(movies: _hero, onTap: _openDetail),
           Expanded(child: _body()),
         ],
       ),
