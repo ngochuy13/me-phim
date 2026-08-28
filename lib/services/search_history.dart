@@ -27,6 +27,13 @@ class SearchHistoryStore {
     await _sp.setStringList(_kKey, items);
   }
 
+  /// Xoá đúng một từ khoá — gõ nhầm một lần thì không phải dọn sạch cả lịch sử.
+  Future<void> remove(String keyword) async {
+    final items = all();
+    if (!items.remove(keyword)) return;
+    await _sp.setStringList(_kKey, items);
+  }
+
   /// Xoá hẳn lịch sử.
   Future<void> clear() => _sp.remove(_kKey);
 }

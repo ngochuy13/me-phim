@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/movie.dart';
+import '../theme/tokens.dart';
 import '../utils/responsive.dart';
 import 'load_more_footer.dart';
 import 'movie_poster_card.dart';
@@ -62,6 +63,10 @@ List<Widget> movieGridSlivers({
   bool loadMoreFailed = false,
   VoidCallback? onRetryMore,
   double topPadding = 0,
+  // Dải chân trang chỉ có nghĩa với lưới **phân trang**. Một strip gợi ý cố
+  // định 12 phim mà đóng dấu "— Đã hết 12 phim —" thì đọc như thể nguồn chỉ có
+  // ngần ấy phim.
+  bool showFooter = true,
 }) {
   final gutter = MovieGridLayout.gutter(context);
   final columns = MovieGridLayout.columns(width);
@@ -79,21 +84,42 @@ List<Widget> movieGridSlivers({
         ),
       ),
     ),
-    SliverToBoxAdapter(
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: 24),
-        child: LoadMoreFooter(
-          loading: loadingMore,
-          // Tải lỗi -> vẫn "còn nữa", nhưng kèm nút để người dùng chủ động thử
-          // lại; không có nút thì màn kẹt vĩnh viễn ở nửa danh sách.
-          hasMore: hasMore || loadMoreFailed,
-          onLoadMore: loadMoreFailed ? onRetryMore : null,
-          total: hasMore || loadMoreFailed ? null : movies.length,
-          unitLabel: 'phim',
+    if (showFooter)
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 24),
+          child: LoadMoreFooter(
+            loading: loadingMore,
+            // Tải lỗi -> vẫn "còn nữa", nhưng kèm nút để người dùng chủ động
+            // thử lại; không có nút thì màn kẹt vĩnh viễn ở nửa danh sách.
+            hasMore: hasMore || loadMoreFailed,
+            onLoadMore: loadMoreFailed ? onRetryMore : null,
+            total: hasMore || loadMoreFailed ? null : movies.length,
+            unitLabel: 'phim',
+          ),
         ),
       ),
-    ),
   ];
+}
+
+/// Khung xương lưới dạng **sliver** — cho màn ghép nhiều mục trong một mạch
+/// cuộn (mục gợi ý của màn tìm kiếm). Cùng số cột/lề với lưới thật nên dữ liệu
+/// về không làm layout nhảy.
+Widget movieGridSkeletonSliver({
+  required BuildContext context,
+  required double width,
+  int rows = 2,
+  double topPadding = 0,
+}) {
+  final gutter = MovieGridLayout.gutter(context);
+  return SliverPadding(
+    padding: EdgeInsets.fromLTRB(gutter, topPadding, gutter, AppSpace.section),
+    sliver: SliverGrid.builder(
+      gridDelegate: MovieGridLayout.delegate(width),
+      itemCount: MovieGridLayout.columns(width) * rows,
+      itemBuilder: (_, _) => const MoviePosterCardSkeleton(),
+    ),
+  );
 }
 
 /// Lưới poster tự cuộn — cho màn chỉ có mỗi lưới (kết quả tìm kiếm, gợi ý).

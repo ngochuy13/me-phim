@@ -5,7 +5,11 @@ import 'package:flutter/material.dart';
 import '../models/movie.dart';
 import '../services/movie_api.dart';
 import '../services/prefs.dart';
+import '../theme/tokens.dart';
+import '../utils/responsive.dart';
 import '../widgets/movie_poster_grid.dart';
+import '../widgets/paginated_list_controller.dart';
+import '../widgets/section_header.dart';
 import '../widgets/status_views.dart';
 import 'detail_page.dart';
 
@@ -14,9 +18,8 @@ import 'detail_page.dart';
 /// Debounce 350ms để khỏi spam mỗi ký tự. Query rỗng thì hiện lịch sử tìm +
 /// phim xem nhiều để khởi động nhanh (section tự ẩn khi nguồn không hỗ trợ).
 ///
-/// Chống stale-response bằng **generation token**: mỗi lượt tìm tăng bộ đếm,
-/// request giữ bản sao của nó, kết quả không khớp thế hệ hiện tại thì bỏ — thay
-/// vì đoán theo số trang (dễ nhầm khi đổi từ khoá lúc request cũ đang bay).
+/// Phân trang + chống stale-response giao hết cho [PaginatedListController]:
+/// mỗi lượt tìm bump "thế hệ", kết quả của từ khoá cũ về sau cũng bị bỏ.
 class SearchPage extends StatefulWidget {
   final MovieApi api;
   final Prefs prefs;
@@ -28,21 +31,17 @@ class SearchPage extends StatefulWidget {
 
 class _SearchPageState extends State<SearchPage> {
   final TextEditingController _controller = TextEditingController();
-  final ScrollController _scroll = ScrollController();
   final FocusNode _node = FocusNode();
+
+  late final PaginatedListController<Movie> _list;
 
   Timer? _debounce;
 
-  /// Thế hệ của lượt tìm hiện tại — request cũ (query khác) sẽ bị bỏ kết quả.
-  int _generation = 0;
-
   String _query = '';
-  List<Movie> _results = const [];
-  final Set<String> _seen = {}; // chống trùng kết quả theo id phim
+
+  /// Cờ của **trang đầu** (khung xương toàn màn + ErrorView toàn màn). Trang
+  /// sau do controller giữ riêng vì nó chỉ ảnh hưởng dải chân trang.
   bool _loading = false;
-  bool _loadingMore = false;
-  bool _hasMore = false;
-  int _page = 0;
   Object? _error;
 
   /// Lịch sử từ khoá (mới nhất trước) — bấm chip là tìm lại ngay.
@@ -55,16 +54,24 @@ class _SearchPageState extends State<SearchPage> {
   @override
   void initState() {
     super.initState();
-    _scroll.addListener(_onScroll);
+    _list = PaginatedListController<Movie>(
+      loadPage: (page) => widget.api.searchMovies(_query, page: page),
+      idOf: (m) => m.id,
+    )..start();
+    _list.addListener(_onListChanged);
     _reloadHistory();
     _loadHot();
+  }
+
+  void _onListChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
     _debounce?.cancel();
-    _scroll.removeListener(_onScroll);
-    _scroll.dispose();
+    _list.removeListener(_onListChanged);
+    _list.dispose();
     _node.dispose();
     _controller.dispose();
     super.dispose();
@@ -95,12 +102,6 @@ class _SearchPageState extends State<SearchPage> {
     }
   }
 
-  void _onScroll() {
-    if (_scroll.position.pixels >= _scroll.position.maxScrollExtent - 300) {
-      _loadMore();
-    }
-  }
-
   /// Gõ phím -> chờ 350ms mới gọi API để khỏi spam mỗi ký tự. Không setState
   /// toàn body ở đây: nút xoá (suffix) tự cập nhật qua [ListenableBuilder] theo
   /// _controller nên không phải dựng lại danh sách kết quả cho từng phím.
@@ -109,64 +110,36 @@ class _SearchPageState extends State<SearchPage> {
     _debounce = Timer(const Duration(milliseconds: 350), () => _search(value));
   }
 
-  /// Bắt đầu lượt tìm mới (hoặc reset khi query rỗng). Tăng thế hệ để request
-  /// cũ mất hiệu lực, xoá kết quả/cờ và nạp trang đầu (nếu có từ khoá).
-  void _search(String value) {
+  /// Bắt đầu lượt tìm mới (hoặc reset khi query rỗng).
+  Future<void> _search(String value) async {
     final q = value.trim();
     if (q == _query) return;
-    _generation++;
     _query = q;
-    _seen.clear();
+    final gen = _list.reset(hasMore: q.isNotEmpty);
     setState(() {
-      _results = const [];
-      _page = 0;
-      _hasMore = q.isNotEmpty;
       _loading = q.isNotEmpty;
-      _loadingMore = false;
       _error = null;
     });
     if (q.isEmpty) return;
-    _fetchPage(1);
-  }
-
-  /// Nạp thêm một trang kết quả. Request giữ [gen] (thế hệ lúc gọi); kết quả
-  /// không khớp thế hệ hiện tại thì bỏ — từ khoá đã đổi giữa chừng.
-  Future<void> _fetchPage(int page) async {
-    final gen = _generation;
-    setState(() => _loadingMore = page > 1);
-    try {
-      final list = await widget.api.searchMovies(_query, page: page);
-      if (!mounted || gen != _generation) return;
-      // Chỉ thêm phim chưa có — nguồn có thể lặp trang khi hết danh sách.
-      final fresh = <Movie>[
-        for (final m in list)
-          if (_seen.add(m.id)) m,
-      ];
-      setState(() {
-        _results = [..._results, ...fresh];
-        _page = page;
-        _loading = false;
-        _loadingMore = false;
-        // Hết khi trang trả 0 phim mới (nguồn quay đầu về trang 1).
-        _hasMore = fresh.isNotEmpty;
-        _error = null;
-      });
-      if (page == 1) {
-        widget.prefs.searchHistory.add(_query);
-      }
-    } catch (e) {
-      if (!mounted || gen != _generation) return;
-      setState(() {
-        _loading = false;
-        _loadingMore = false;
-        _error = e;
-      });
+    // `force` vì lượt trước có thể còn đang bay; thế hệ mới đã vô hiệu hoá nó.
+    await _list.loadMore(force: true);
+    if (!mounted || !_list.isCurrent(gen)) return;
+    setState(() {
+      _loading = false;
+      _error = _list.error;
+    });
+    if (_list.error == null && _list.items.isNotEmpty) {
+      await widget.prefs.searchHistory.add(q);
+      if (mounted) _reloadHistory();
     }
   }
 
-  void _loadMore() {
-    if (_loading || _loadingMore || !_hasMore) return;
-    _fetchPage(_page + 1);
+  /// Chạy lại đúng từ khoá đang có. Phải xoá [_query] trước vì [_search] bỏ qua
+  /// lệnh trùng từ khoá — không có dòng này thì nút "Thử lại" bấm không ăn.
+  void _retry() {
+    final q = _query;
+    _query = '';
+    _search(q);
   }
 
   void _submit(String value) {
@@ -186,6 +159,7 @@ class _SearchPageState extends State<SearchPage> {
     _controller.clear();
     _debounce?.cancel();
     _search('');
+    _focus();
   }
 
   /// Trả focus về ô nhập sau khi chọn lịch sử (trên mobile bàn phím mất focus
@@ -196,7 +170,11 @@ class _SearchPageState extends State<SearchPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: _searchField()),
-      body: _body(),
+      body: ContentWidth(
+        child: LayoutBuilder(
+          builder: (context, constraints) => _body(constraints.maxWidth),
+        ),
+      ),
     );
   }
 
@@ -218,7 +196,7 @@ class _SearchPageState extends State<SearchPage> {
             suffixIcon: text.isEmpty
                 ? null
                 : IconButton(
-                    tooltip: 'Xoá',
+                    tooltip: 'Xoá từ khoá',
                     icon: const Icon(Icons.close),
                     onPressed: _clearQuery,
                   ),
@@ -230,107 +208,138 @@ class _SearchPageState extends State<SearchPage> {
     );
   }
 
-  Widget _body() {
-    // Đang có từ khoá -> hiện kết quả (hoặc trạng thái rỗng/lỗi).
-    if (_query.isNotEmpty) return _resultsBody();
+  double get _gutter =>
+      Breakpoints.isWide(context) ? AppSpace.section : AppSpace.loose;
 
-    // Query rỗng: lịch sử (nếu có) + gợi ý xem nhiều.
-    return ListView(
-      controller: _scroll,
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      children: [
+  Widget _body(double width) {
+    // Đang có từ khoá -> hiện kết quả (hoặc trạng thái rỗng/lỗi).
+    if (_query.isNotEmpty) return _resultsBody(width);
+    return _startBody(width);
+  }
+
+  /// Màn khởi động (chưa gõ gì): lịch sử + gợi ý xem nhiều.
+  ///
+  /// Một mạch cuộn duy nhất bằng sliver. Trước đây phần này là `ListView` lồng
+  /// [MoviePosterGrid] — mà lưới đó tự là một viewport dọc, đặt trong ListView
+  /// là ném thẳng "Vertical viewport was given unbounded height".
+  Widget _startBody(double width) {
+    final hasHot = _hotLoading || _hot.isNotEmpty;
+    if (_history.isEmpty && !hasHot) {
+      return const EmptyView(
+        icon: Icons.search,
+        message: 'Gõ tên phim để tìm',
+        hint: 'Ví dụ: "Doraemon", "Đấu La", "One Piece".',
+      );
+    }
+    return CustomScrollView(
+      controller: _list.scroll,
+      slivers: [
         if (_history.isNotEmpty) ...[
-          _sectionHeader('Gần đây', onClear: _clearHistory),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final keyword in _history)
-                  ActionChip(
-                    avatar: const Icon(Icons.history, size: 18),
-                    label: Text(keyword),
-                    onPressed: () => _searchFrom(keyword),
-                  ),
-              ],
+          SliverToBoxAdapter(child: _header('Gần đây', onClear: _clearHistory)),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: _gutter),
+              child: Wrap(
+                spacing: AppSpace.normal,
+                runSpacing: AppSpace.normal,
+                children: [
+                  for (final keyword in _history)
+                    InputChip(
+                      avatar: const Icon(Icons.history, size: 18),
+                      label: Text(keyword),
+                      onPressed: () => _searchFrom(keyword),
+                      // Xoá lẻ từng từ khoá: gõ nhầm một lần không đáng để mất
+                      // cả lịch sử.
+                      onDeleted: () => _removeHistory(keyword),
+                      deleteIcon: const Icon(Icons.close, size: 16),
+                      deleteButtonTooltipMessage: 'Xoá "$keyword"',
+                    ),
+                ],
+              ),
             ),
           ),
-          const SizedBox(height: 16),
         ],
-        _hotSection(),
+        if (_hotLoading) ...[
+          SliverToBoxAdapter(child: _header('Xem nhiều')),
+          movieGridSkeletonSliver(context: context, width: width),
+        ] else if (_hot.isNotEmpty) ...[
+          SliverToBoxAdapter(child: _header('Xem nhiều')),
+          ...movieGridSlivers(
+            context: context,
+            width: width,
+            movies: _hot,
+            onTap: _openDetail,
+            hasMore: false,
+            showFooter: false,
+          ),
+          const SliverToBoxAdapter(child: SizedBox(height: AppSpace.section)),
+        ],
       ],
     );
+  }
+
+  Future<void> _removeHistory(String keyword) async {
+    await widget.prefs.searchHistory.remove(keyword);
+    if (mounted) _reloadHistory();
   }
 
   Future<void> _clearHistory() async {
     await widget.prefs.searchHistory.clear();
-    _reloadHistory();
+    if (mounted) _reloadHistory();
   }
 
-  Widget _hotSection() {
-    if (_hotLoading) {
-      return const Padding(
-        padding: EdgeInsets.all(24),
-        child: Center(child: CircularProgressIndicator(strokeWidth: 2.5)),
+  Widget _header(String title, {VoidCallback? onClear, String? trailingText}) =>
+      Padding(
+        padding: EdgeInsets.symmetric(horizontal: _gutter),
+        child: SectionHeader(
+          title: title,
+          trailingText: trailingText,
+          onSeeAll: onClear,
+          seeAllLabel: 'Xoá hết',
+        ),
       );
-    }
-    if (_hot.isEmpty) return const SizedBox.shrink();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _sectionHeader('Xem nhiều'),
-        MoviePosterGrid(movies: _hot, onTap: _openDetail),
-      ],
-    );
-  }
 
-  Widget _sectionHeader(String title, {VoidCallback? onClear}) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-      child: Row(
-        children: [
-          Text(
-            title,
-            style: Theme.of(
-              context,
-            ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          const Spacer(),
-          if (onClear != null)
-            IconButton(
-              tooltip: 'Xoá',
-              icon: const Icon(Icons.delete_sweep_outlined, size: 20),
-              onPressed: onClear,
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _resultsBody() {
+  Widget _resultsBody(double width) {
     if (_loading) {
-      return const MoviePosterGridPlaceholder(topPadding: 12);
+      return const MoviePosterGridPlaceholder(topPadding: AppSpace.normal);
     }
     if (_error != null) {
-      return ErrorView(
-        message: ErrorView.friendly(_error!),
-        onRetry: () => _submit(_controller.text),
-      );
+      return ErrorView(message: ErrorView.friendly(_error!), onRetry: _retry);
     }
-    if (_results.isEmpty) {
+    if (_list.isEmpty) {
       return EmptyView(
         icon: Icons.search_off_outlined,
         message: 'Không tìm thấy phim nào cho "$_query"',
-        hint: 'Thử từ khoá khác ngắn hơn.',
+        hint: 'Thử từ khoá khác ngắn hơn, hoặc bỏ dấu.',
+        action: FilledButton.tonal(
+          onPressed: _clearQuery,
+          child: const Text('Xoá từ khoá'),
+        ),
       );
     }
-    return MoviePosterGrid(
-      movies: _results,
-      onTap: _openDetail,
-      controller: _scroll,
-      hasMore: _hasMore,
-      topPadding: 12,
+    return CustomScrollView(
+      controller: _list.scroll,
+      slivers: [
+        SliverToBoxAdapter(
+          child: _header(
+            'Kết quả',
+            // Còn trang sau thì "12 phim" là nói dối — thêm dấu + cho thành
+            // "12+ phim" đúng với thứ đang thấy.
+            trailingText:
+                '${_list.items.length}${_list.hasMore ? '+' : ''} phim',
+          ),
+        ),
+        ...movieGridSlivers(
+          context: context,
+          width: width,
+          movies: _list.items,
+          onTap: _openDetail,
+          hasMore: _list.hasMore,
+          loadingMore: _list.loading,
+          loadMoreFailed: _list.error != null,
+          onRetryMore: _list.retryMore,
+        ),
+      ],
     );
   }
 

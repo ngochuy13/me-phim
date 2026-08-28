@@ -10,7 +10,9 @@ import '../models/watch.dart';
 import '../services/app_log.dart';
 import '../services/movie_api.dart';
 import '../services/prefs.dart';
+import '../theme/tokens.dart';
 import '../widgets/playback_settings_sheet.dart';
+import '../widgets/skeleton.dart';
 import '../widgets/status_views.dart';
 
 /// Màn phát video với `media_kit` (libmpv) — phát HLS **m3u8** native trên cả
@@ -19,11 +21,17 @@ import '../widgets/status_views.dart';
 /// Lưu vị trí xem: mỗi ~5s và lúc thoát (`dispose`) ghi qua [WatchProgressStore]
 /// (vị trí mịn để seek lại) và [LocalWatchingStore] (bản tĩnh để render thẻ
 /// "Đang xem"). Mở lại tập dở thì seek đúng chỗ cũ.
+///
+/// Nhận cả [episodes] để chuyển tập **ngay trong màn phát**: xem xong tập 3 mà
+/// phải thoát ra trang chi tiết rồi cuộn tìm tập 4 là thao tác thừa của mọi tối.
 class PlayerPage extends StatefulWidget {
   final MovieApi api;
   final Prefs prefs;
   final Movie movie;
   final Episode episode;
+
+  /// Cả danh sách tập của phim (nếu nơi gọi có) — để nhảy tập trước/sau.
+  final List<Episode> episodes;
 
   /// Bỏ qua tiến độ đã lưu — phát từ đầu (nút "Xem từ đầu" trên trang chi tiết).
   final bool startFromBeginning;
@@ -33,6 +41,7 @@ class PlayerPage extends StatefulWidget {
     required this.prefs,
     required this.movie,
     required this.episode,
+    this.episodes = const [],
     this.startFromBeginning = false,
   });
 
@@ -46,11 +55,14 @@ class _PlayerPageState extends State<PlayerPage> {
   bool _loading = true;
   Object? _error;
 
+  /// Tập đang phát — đổi được ngay trong màn (nút tập trước/sau).
+  late Episode _episode = widget.episode;
+
   Duration _lastPosition = Duration.zero;
   Duration _duration = Duration.zero;
   StreamSubscription<Duration>? _posSub;
   StreamSubscription<Duration?>? _durSub;
-  StreamSubscription<PlaylistMode>? _modeSub;
+  StreamSubscription<bool>? _completedSub;
 
   static const Duration _saveInterval = Duration(seconds: 5);
   Timer? _saveTimer;
@@ -70,19 +82,20 @@ class _PlayerPageState extends State<PlayerPage> {
     });
     try {
       // Bước 1: hỏi nguồn link phát thật cho tập này.
-      final resolved = await widget.api.resolveStream(widget.episode);
+      final resolved = await widget.api.resolveStream(_episode);
       final url = resolved.streamUrl;
       if (url == null || url.isEmpty) {
         throw const ApiException('Nguồn không trả link phát cho tập này.');
       }
       AppLog.instance.success(
         'Player',
-        'Lấy link phát "${widget.episode.label}": ${url.split('/').last}',
+        'Lấy link phát "${_episode.label}": ${url.split('/').last}',
       );
       if (!mounted) return;
-      // Bước 2: gắn video controller + mở stream.
-      final videoController = VideoController(_player);
-      _videoController = videoController;
+      // Bước 2: gắn video controller + mở stream. Controller chỉ dựng một lần —
+      // đổi tập thì `open` lại trên cùng player, dựng thêm VideoController mới
+      // là rò texture của nền tảng.
+      _videoController ??= VideoController(_player);
       await _player.open(Media(url));
       if (!mounted) return;
       setState(() => _loading = false);
@@ -103,9 +116,11 @@ class _PlayerPageState extends State<PlayerPage> {
 
   /// Theo dõi vị trí/duration để render + lưu tiến độ khi thoát dùng giá trị mới.
   void _attachListeners() {
-    _posSub = _player.stream.position.listen((d) => _lastPosition = d);
-    _durSub = _player.stream.duration.listen((d) => _duration = d);
-    _modeSub = _player.stream.playlistMode.listen((_) {});
+    _posSub ??= _player.stream.position.listen((d) => _lastPosition = d);
+    _durSub ??= _player.stream.duration.listen((d) => _duration = d);
+    _completedSub ??= _player.stream.completed.listen((done) {
+      if (done && mounted) _onCompleted();
+    });
   }
 
   /// Tốc độ phát hiện tại (mặc định 1.0, đọc từ Prefs khi mở stream).
@@ -143,17 +158,70 @@ class _PlayerPageState extends State<PlayerPage> {
     );
   }
 
+  // ----- Chuyển tập -----
+
+  /// Vị trí của tập đang phát trong [PlayerPage.episodes]; -1 nếu không có danh
+  /// sách (mở thẳng từ tab "Đang xem" chẳng hạn).
+  int get _index {
+    for (var i = 0; i < widget.episodes.length; i++) {
+      final e = widget.episodes[i];
+      if (e.season == _episode.season && e.index == _episode.index) return i;
+    }
+    return -1;
+  }
+
+  Episode? get _prevEpisode {
+    final i = _index;
+    return i > 0 ? widget.episodes[i - 1] : null;
+  }
+
+  Episode? get _nextEpisode {
+    final i = _index;
+    return i >= 0 && i + 1 < widget.episodes.length
+        ? widget.episodes[i + 1]
+        : null;
+  }
+
+  /// Đổi tập tại chỗ: ghi nốt tiến độ tập cũ rồi mở link tập mới.
+  Future<void> _goTo(Episode ep) async {
+    if (_lastPosition.inMilliseconds > 3000) _saveProgress();
+    _saveTimer?.cancel();
+    _lastPosition = Duration.zero;
+    _duration = Duration.zero;
+    setState(() => _episode = ep);
+    await _load();
+  }
+
+  /// Hết tập -> mời sang tập sau. **Không tự phát**: đang xem cùng người khác
+  /// mà máy tự nhảy tập là mất kiểm soát; một nút bấm là đủ nhanh.
+  void _onCompleted() {
+    final next = _nextEpisode;
+    if (next == null) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Xong ${_episode.label}.'),
+        duration: const Duration(seconds: 12),
+        action: SnackBarAction(
+          label: 'Xem ${next.label}',
+          onPressed: () => _goTo(next),
+        ),
+      ),
+    );
+  }
+
   /// Mở lại tập đang dở -> seek đúng chỗ cũ (nếu tập khớp và có vị trí lưu).
   ///
   /// Bỏ qua khi [PlayerPage.startFromBeginning] — người dùng chọn "Từ đầu" nên
   /// không quay về điểm dở cũ (vị trí đã lưu của tập vẫn còn trong store).
   Future<void> _restoreProgress() async {
-    if (widget.startFromBeginning) return;
+    // Chỉ bỏ qua cho đúng tập được yêu cầu phát từ đầu; nhảy sang tập khác
+    // trong cùng phiên thì vẫn phải seek về chỗ dở của tập đó.
+    if (widget.startFromBeginning && _episode == widget.episode) return;
     final spot = widget.prefs.watchProgress.spot(
       widget.api.source,
       movieId: widget.movie.id,
-      season: widget.episode.season,
-      episodeIndex: widget.episode.index,
+      season: _episode.season,
+      episodeIndex: _episode.index,
     );
     final posMs = spot?.positionMs ?? 0;
     if (posMs <= 0) return;
@@ -166,6 +234,7 @@ class _PlayerPageState extends State<PlayerPage> {
   }
 
   void _startSaving() {
+    _saveTimer?.cancel();
     _saveTimer = Timer.periodic(_saveInterval, (_) => _saveProgress());
   }
 
@@ -176,15 +245,14 @@ class _PlayerPageState extends State<PlayerPage> {
     if (pos > 0 && dur > 0) {
       AppLog.instance.info(
         'Tiến độ',
-        '${widget.movie.title} · ${widget.episode.label}: '
-            '$pos ms / $dur ms',
+        '${widget.movie.title} · ${_episode.label}: $pos ms / $dur ms',
       );
     }
     widget.prefs.watchProgress.save(
       widget.api.source,
       movieId: widget.movie.id,
-      season: widget.episode.season,
-      episodeIndex: widget.episode.index,
+      season: _episode.season,
+      episodeIndex: _episode.index,
       positionMs: pos,
       durationMs: dur,
     );
@@ -192,8 +260,8 @@ class _PlayerPageState extends State<PlayerPage> {
       widget.api.source.id,
       watch: Watch(
         movie: widget.movie,
-        season: widget.episode.season,
-        episodeIndex: widget.episode.index,
+        season: _episode.season,
+        episodeIndex: _episode.index,
         positionMs: pos,
         durationMs: dur,
         updatedAt: DateTime.now(),
@@ -210,21 +278,35 @@ class _PlayerPageState extends State<PlayerPage> {
     }
     _posSub?.cancel();
     _durSub?.cancel();
-    _modeSub?.cancel();
+    _completedSub?.cancel();
     _player.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final prev = _prevEpisode;
+    final next = _nextEpisode;
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          '${widget.movie.title} · ${widget.episode.label}',
+          '${widget.movie.title} · ${_episode.label}',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
         actions: [
+          if (prev != null)
+            IconButton(
+              onPressed: () => _goTo(prev),
+              tooltip: 'Tập trước (${prev.label})',
+              icon: const Icon(Icons.skip_previous_rounded),
+            ),
+          if (next != null)
+            IconButton(
+              onPressed: () => _goTo(next),
+              tooltip: 'Tập sau (${next.label})',
+              icon: const Icon(Icons.skip_next_rounded),
+            ),
           // Hiển thị tốc độ hiện tại làm nhãn cho nút mở sheet cài phát.
           Padding(
             padding: const EdgeInsets.only(right: 4),
@@ -244,13 +326,14 @@ class _PlayerPageState extends State<PlayerPage> {
   }
 
   Widget _body() {
-    if (_loading) {
-      return const Center(child: CircularProgressIndicator());
-    }
+    if (_loading) return const _PlayerSkeleton();
     if (_error != null) {
       return ErrorView(message: ErrorView.friendly(_error!), onRetry: _load);
     }
     final controller = _videoController!;
+    // Màn thấp (điện thoại xoay ngang) thì bỏ hẳn khối chữ dưới khung phát —
+    // tên phim đã có trên AppBar, còn 90px kia là 20% chiều cao khung hình.
+    final short = MediaQuery.sizeOf(context).height < 500;
     return Column(
       // Kéo con rộng hết bề ngang -> khối tên phim bám mép trái như đã khai
       // `CrossAxisAlignment.start` bên dưới (mặc định center làm nó co lại
@@ -274,29 +357,113 @@ class _PlayerPageState extends State<PlayerPage> {
             ),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                widget.movie.title,
-                style: Theme.of(context).textTheme.titleLarge,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+        if (!short) _infoBar(),
+      ],
+    );
+  }
+
+  Widget _infoBar() {
+    final theme = Theme.of(context);
+    final next = _nextEpisode;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    widget.movie.title,
+                    style: theme.textTheme.titleLarge,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    _episode.serverName.isNotEmpty
+                        ? '${_episode.label} · ${_episode.serverName}'
+                        : _episode.label,
+                    style: theme.textTheme.bodyMedium,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
               ),
-              const SizedBox(height: 4),
-              Text(
-                widget.episode.serverName.isNotEmpty
-                    ? '${widget.episode.label} · ${widget.episode.serverName}'
-                    : widget.episode.label,
-                style: Theme.of(context).textTheme.bodyMedium,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+            ),
+            if (next != null) ...[
+              const SizedBox(width: AppSpace.normal),
+              FilledButton.tonalIcon(
+                onPressed: () => _goTo(next),
+                icon: const Icon(Icons.skip_next_rounded, size: 18),
+                label: const Text('Tập sau'),
               ),
             ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Khung xương lúc đang hỏi link phát: đúng dáng màn phát (khung đen 16:9 +
+/// hai dòng chữ) nên khi video vào không có cú nhảy layout nào.
+class _PlayerSkeleton extends StatelessWidget {
+  const _PlayerSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    final short = MediaQuery.sizeOf(context).height < 500;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: ColoredBox(
+            color: Colors.black,
+            child: Center(
+              child: AspectRatio(
+                aspectRatio: 16 / 9,
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const SizedBox(
+                        width: 28,
+                        height: 28,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          color: Colors.white70,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpace.normal),
+                      Text(
+                        'Đang lấy link phát…',
+                        style: Theme.of(
+                          context,
+                        ).textTheme.bodySmall?.copyWith(color: Colors.white70),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
+        if (!short)
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SkeletonBox(height: 20, width: 220),
+                SizedBox(height: 8),
+                SkeletonBox(height: 14, width: 140),
+              ],
+            ),
+          ),
       ],
     );
   }

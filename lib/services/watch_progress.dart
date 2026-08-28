@@ -64,6 +64,27 @@ class WatchProgressStore {
     await _sp.setString(_key(source), jsonEncode(_pruned(table)));
   }
 
+  /// Tiến độ **mọi tập** của một phim: khoá `"mùa:tập"` -> tỉ lệ đã xem (0..1).
+  ///
+  /// Danh sách tập gọi hàm này **một lần** rồi tra bảng. Gọi [spot] cho từng
+  /// dòng thì mỗi dòng lại `jsonDecode` cả bảng tiến độ của nguồn — với bộ 400
+  /// tập là 400 lần parse cùng một chuỗi trong lúc đang cuộn.
+  Map<String, double> movieProgress(MovieSource source, String movieId) {
+    final movie = _movie(_table(source)[movieId]);
+    if (movie == null) return const {};
+    final out = <String, double>{};
+    for (final e in movie.entries) {
+      if (e.value is! Map) continue;
+      final entry = e.value as Map;
+      final dur = Json.integer(entry[_kDur]);
+      final pos = Json.integer(entry[_kPos]);
+      // Chưa biết độ dài (mới mở đã thoát) vẫn tính là đã đụng tới: cho một giá
+      // trị dương nhỏ để dòng đó vẫn được đánh dấu "đang xem".
+      out[e.key] = dur > 0 ? (pos / dur).clamp(0.0, 1.0) : (pos > 0 ? 0.01 : 0);
+    }
+    return out;
+  }
+
   // ----- Xuất / nhập (sao lưu) -----
 
   /// Toàn bộ bảng tiến độ của [source] — dùng để đóng gói vào file sao lưu.

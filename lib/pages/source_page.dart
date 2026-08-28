@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../services/movie_api.dart';
 import '../services/prefs.dart';
+import '../theme/glass_card.dart';
+import '../theme/tokens.dart';
+import '../utils/responsive.dart';
 
 /// Tab "Nguồn": chọn nguồn phim đang dùng. Viết generic theo danh sách đăng ký
 /// — không hardcode số nguồn, thêm nguồn mới là tự xuất hiện trong danh sách.
@@ -18,48 +21,184 @@ class _SourcePageState extends State<SourcePage> {
   @override
   Widget build(BuildContext context) {
     final sources = widget.api.sources;
+    final gutter = Breakpoints.isWide(context)
+        ? AppSpace.section
+        : AppSpace.loose;
     return Scaffold(
       appBar: AppBar(title: const Text('Nguồn phim')),
-      body: RadioGroup<String>(
-        groupValue: widget.api.source.id,
-        onChanged: _select,
-        child: ListView(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          children: [
-            for (final s in sources)
-              ListTile(
-                leading: _healthBadge(s.id),
-                title: Text(s.label),
-                subtitle: Text(
-                  s.description,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+      body: ContentWidth(
+        maxWidth: 720,
+        // Cờ sức khoẻ đổi khi một lệnh gọi API hỏng — không nghe thì huy hiệu
+        // đứng nguyên màu xanh trong lúc nguồn đã chết.
+        child: ValueListenableBuilder<bool>(
+          valueListenable: widget.api.sourceHealthy,
+          builder: (context, healthy, _) => ListView(
+            padding: EdgeInsets.fromLTRB(
+              gutter,
+              AppSpace.normal,
+              gutter,
+              AppSpace.section,
+            ),
+            children: [
+              _hint(),
+              for (final s in sources)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpace.normal),
+                  child: _SourceRow(
+                    source: s,
+                    selected: s.id == widget.api.source.id,
+                    healthy: healthy,
+                    onTap: () => _select(s.id),
+                  ),
                 ),
-                // Radio đánh dấu nguồn đang chọn; bấm dòng để chọn.
-                trailing: Radio<String>(value: s.id),
-                onTap: () => _select(s.id),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 
+  Widget _hint() => Padding(
+    padding: const EdgeInsets.only(bottom: AppSpace.normal),
+    child: Text(
+      'Mỗi nguồn có kho phim riêng. Đổi nguồn không mất danh sách "Đang xem" '
+      '— tiến độ lưu theo từng nguồn.',
+      style: Theme.of(
+        context,
+      ).textTheme.bodySmall?.copyWith(color: context.palette.textSecondary),
+    ),
+  );
+
   void _select(String? id) {
     if (id == null) return;
     final source = widget.api.sourceById(id);
-    if (source == null) return;
+    if (source == null || source.id == widget.api.source.id) return;
     widget.api.switchSource(source);
     widget.prefs.saveSource(source);
+    // Đổi nguồn làm cả app nạp lại: nói rõ đã đổi sang đâu, nếu không thì màn
+    // này im lặng còn tab kia thì tự nhiên đổi hết phim.
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Đang dùng nguồn "${source.label}".')),
+    );
+    setState(() {});
   }
+}
 
-  /// Cờ sức khoẻ của nguồn — chỉ có nghĩa cho nguồn đang chọn.
-  Widget _healthBadge(String id) {
-    final isActive = id == widget.api.source.id;
-    final healthy = isActive && widget.api.sourceHealthy.value;
-    return Icon(
-      healthy ? Icons.cloud_done : Icons.storage_outlined,
-      color: healthy ? Colors.green : Colors.grey,
+/// Một nguồn trong danh sách — thẻ bấm được, có dấu chọn và cờ sức khoẻ.
+class _SourceRow extends StatelessWidget {
+  final MovieSource source;
+  final bool selected;
+
+  /// Chỉ có nghĩa với nguồn **đang chọn** — các nguồn khác chưa gọi lần nào thì
+  /// không có gì để nói về sức khoẻ của chúng.
+  final bool healthy;
+
+  final VoidCallback onTap;
+
+  const _SourceRow({
+    required this.source,
+    required this.selected,
+    required this.healthy,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final p = context.palette;
+    final live = selected && healthy;
+    final down = selected && !healthy;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: [
+        source.label,
+        source.description,
+        if (live) 'đang dùng, kết nối tốt',
+        if (down) 'đang dùng, nguồn đang lỗi',
+      ].join(', '),
+      excludeSemantics: true,
+      child: GlassCard(
+        onTap: onTap,
+        padding: const EdgeInsets.all(AppSpace.loose),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              live
+                  ? Icons.cloud_done_outlined
+                  : down
+                  ? Icons.cloud_off_outlined
+                  : Icons.storage_outlined,
+              color: live
+                  ? p.online
+                  : down
+                  ? p.warn
+                  : p.textFaint,
+            ),
+            const SizedBox(width: AppSpace.loose),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          source.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      if (down) ...[
+                        const SizedBox(width: AppSpace.normal),
+                        Text(
+                          'đang lỗi',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: p.warn,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    source.description,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: p.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    source.host,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: p.textFaint,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpace.normal),
+            // Dấu chọn thay cho Radio: cả hàng đã bấm được nên nút radio chỉ là
+            // một đích bấm thứ hai làm cùng một việc.
+            Icon(
+              selected
+                  ? Icons.radio_button_checked
+                  : Icons.radio_button_unchecked,
+              color: selected ? p.accentOnSurface : p.textFaint,
+              size: 20,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
