@@ -55,6 +55,59 @@ class LocalWatchingStore {
     await _sp.setString(_kKey, jsonEncode(items));
   }
 
+  // ----- Xuất / nhập (sao lưu) -----
+
+  /// Các mục thô (map JSON) để đóng gói vào file sao lưu.
+  List<Map<String, dynamic>> exportRaw() => _raw();
+
+  /// Trộn danh sách mục từ file sao lưu vào máy này. Đích là nguồn của
+  /// `sourceLane` — mục lạ nguồn bị bỏ (không biết id thật nên không đoán).
+  ///
+  /// Với mỗi (nguồn, phim): nếu máy này chưa có thì thêm vào; nếu đã có thì giữ
+  /// bản xem gần nhất (`updatedAt`) — chỉ tiến, không lùi. Trả số mục thêm mới.
+  Future<int> mergeRaw(
+    List<Map<String, dynamic>> imported, {
+    String sourceLane = '',
+  }) async {
+    final own = _raw();
+    var added = 0;
+    for (final raw in imported) {
+      final source = Json.text(raw['source'], or: sourceLane);
+      if (source.isEmpty) continue; // mục không rõ nguồn -> bỏ, đừng đoán bừa
+      final movie = raw['movie'] is Map ? JsonMap.from(raw['movie'] as Map) : null;
+      if (movie == null) continue;
+      final movieId = movie['id']?.toString() ?? '';
+      if (movieId.isEmpty) continue;
+
+      final found =
+          own.indexWhere(
+            (m) => m['source'] == source && m['movie']?['id'] == movieId,
+          );
+      if (found < 0) {
+        // Mục mới — trước hết theo thời điểm file (đưa lên đầu theo ngày xem).
+        own.add({...raw, 'source': source});
+        added++;
+      } else {
+        final ownT = Json.date(own[found]['updatedAt']);
+        final inT = Json.date(raw['updatedAt']);
+        if (inT != null && inT.isAfter(ownT ?? DateTime.fromMillisecondsSinceEpoch(0))) {
+          own[found] = {...raw, 'source': source};
+        }
+      }
+    }
+    // Sắp mới nhất trước rồi cắt hạn mức — y như `record`.
+    own.sort((a, b) =>
+        (Json.date(b['updatedAt']) ?? DateTime.fromMillisecondsSinceEpoch(0))
+            .compareTo(
+              Json.date(a['updatedAt']) ?? DateTime.fromMillisecondsSinceEpoch(0),
+            ));
+    if (own.length > _maxEntries) {
+      own.removeRange(_maxEntries, own.length);
+    }
+    await _sp.setString(_kKey, jsonEncode(own));
+    return added;
+  }
+
   List<Map<String, dynamic>> _raw() {
     final raw = _sp.getString(_kKey) ?? '';
     if (raw.isEmpty) return [];

@@ -8,6 +8,7 @@ import '../services/movie_api.dart';
 import '../services/prefs.dart';
 import '../theme/glass_card.dart';
 import '../theme/tokens.dart';
+import '../widgets/backup_section.dart';
 import '../widgets/status_views.dart';
 import 'detail_page.dart';
 import 'player_page.dart';
@@ -88,7 +89,14 @@ class _WatchingPageState extends State<WatchingPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Đang xem')),
-      body: _items.isEmpty ? _empty() : _groupedList(),
+      body: Column(
+        children: [
+          BackupSection(prefs: widget.prefs, onChanged: _reload),
+          Expanded(
+            child: _items.isEmpty ? _empty() : _groupedList(),
+          ),
+        ],
+      ),
     );
   }
 
