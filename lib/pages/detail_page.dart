@@ -9,6 +9,7 @@ import '../services/prefs.dart';
 import '../theme/tokens.dart';
 import '../utils/responsive.dart';
 import '../widgets/movie_cover.dart';
+import '../widgets/related_movies.dart';
 import '../widgets/skeleton.dart';
 import '../widgets/status_views.dart';
 import 'player_page.dart';
@@ -119,6 +120,19 @@ class _DetailPageState extends State<DetailPage> {
   static String _friendlyError(Object e) =>
       e is ApiException ? e.message : 'Có lỗi xảy ra. Vui lòng thử lại sau.';
 
+  /// Mở phim liên quan: đẩy trang chi tiết mới của phim đó.
+  void _openMovie(Movie m) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => DetailPage(
+          api: widget.api,
+          prefs: widget.prefs,
+          movie: m,
+        ),
+      ),
+    );
+  }
+
   void _openEpisode(Episode ep) {
     if (!_canOpen(ep.index)) {
       _snack('Tập này đang khoá — chưa phát được.');
@@ -164,6 +178,16 @@ class _DetailPageState extends State<DetailPage> {
                 loading: _loadingDetail,
                 detailError: _detailError,
                 onRetryDetail: _loadDetail,
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: RelatedMovies(
+                // Key theo id — mở liên quan đẩy DetailPage mới nên state này
+                // tạo lại, nhưng giữ key phòng trường hợp tái dùng cùng state.
+                key: ValueKey('related:${_movie.id}'),
+                api: widget.api,
+                movie: _movie,
+                onTap: _openMovie,
               ),
             ),
             SliverToBoxAdapter(child: _episodesHeader()),
@@ -225,7 +249,18 @@ class _DetailPageState extends State<DetailPage> {
         Expanded(
           child: CustomScrollView(
             controller: _scroll,
-            slivers: [_buildEpisodeSliver()],
+            slivers: [
+              _buildEpisodeSliver(),
+              // Dải phim liên quan nằm cuối danh sách tập, cuộn chung.
+              SliverToBoxAdapter(
+                child: RelatedMovies(
+                  key: ValueKey('related:${_movie.id}'),
+                  api: widget.api,
+                  movie: _movie,
+                  onTap: _openMovie,
+                ),
+              ),
+            ],
           ),
         ),
       ],
