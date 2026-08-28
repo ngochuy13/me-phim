@@ -146,9 +146,8 @@ class _ResumeBarState extends State<ResumeBar> {
                   child: const Text('Từ đầu'),
                 ),
                 FilledButton.icon(
-                  onPressed: () => widget.onResume(w.toEpisode(
-                    movieId: widget.movie.id,
-                  )),
+                  onPressed: () =>
+                      widget.onResume(w.toEpisode(movieId: widget.movie.id)),
                   icon: const Icon(Icons.play_arrow_rounded, size: 18),
                   label: const Text('Xem tiếp'),
                   style: FilledButton.styleFrom(

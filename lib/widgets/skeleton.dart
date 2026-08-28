@@ -137,3 +137,72 @@ class EpisodeRowSkeleton extends StatelessWidget {
     );
   }
 }
+
+/// Khung một ô poster trong lưới — **khớp đúng dáng** [MoviePosterCard]: ảnh
+/// 2:3 rồi hai dòng chữ bên dưới.
+///
+/// Placeholder cũ chỉ là một ô chữ nhật đặc kín cả ô, nên lúc dữ liệu về hai
+/// dòng tên/năm mọc ra và cả lưới nhảy một nhịp. Chừa sẵn chỗ cho chữ thì
+/// không nhảy.
+class MoviePosterCardSkeleton extends StatelessWidget {
+  const MoviePosterCardSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Chiếm hết phần cao còn lại: ô lưới đã cố định tỉ lệ, thêm
+        // AspectRatio nữa thì khối xương hẹp hơn poster thật.
+        Expanded(
+          child: SkeletonBox(
+            height: double.infinity,
+            borderRadius: BorderRadius.all(Radius.circular(AppCard.radius)),
+          ),
+        ),
+        SizedBox(height: 6),
+        SkeletonBox(height: 13),
+        SizedBox(height: 5),
+        SkeletonBox(width: 76, height: 10),
+      ],
+    );
+  }
+}
+
+/// Khung một hàng phim trong danh sách dọc (Đang xem, kết quả tìm dạng hàng).
+class MovieRowSkeleton extends StatelessWidget {
+  const MovieRowSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpace.normal,
+        vertical: 6,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: const [
+          SkeletonBox(
+            width: 66,
+            height: 99,
+            borderRadius: BorderRadius.all(Radius.circular(8)),
+          ),
+          SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SkeletonBox(height: 15),
+                SizedBox(height: 7),
+                SkeletonBox(width: 140, height: 11),
+                SizedBox(height: 14),
+                SkeletonBox(height: 3),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

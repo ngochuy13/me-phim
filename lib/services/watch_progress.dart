@@ -95,9 +95,9 @@ class WatchProgressStore {
         final srcEntry = ep.value is Map ? JsonMap.from(ep.value as Map) : null;
         if (srcEntry == null) continue;
         final srcSeen = Json.integer(srcEntry[_kSeenAt]);
-        final dstSeen = Json.integer(dstMovie[ep.key] is Map
-            ? (dstMovie[ep.key] as Map)[_kSeenAt]
-            : 0);
+        final dstSeen = Json.integer(
+          dstMovie[ep.key] is Map ? (dstMovie[ep.key] as Map)[_kSeenAt] : 0,
+        );
         // Chỉ ghi đè khi file mới hơn — đúng với chủ ý "trộn, không đè lùi".
         if (srcSeen > dstSeen) {
           dstMovie[ep.key] = srcEntry;

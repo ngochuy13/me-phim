@@ -138,7 +138,8 @@ class _PlayerPageState extends State<PlayerPage> {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      builder: (_) => PlaybackSettingsSheet(value: _rate, onChanged: _onRateChanged),
+      builder: (_) =>
+          PlaybackSettingsSheet(value: _rate, onChanged: _onRateChanged),
     );
   }
 

@@ -51,7 +51,9 @@ class LoadMoreFooter extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 20),
         child: Center(
           child: Text(
-            total != null && total! > 0 ? '— Đã hết $total $unitLabel —' : '— Đã hết —',
+            total != null && total! > 0
+                ? '— Đã hết $total $unitLabel —'
+                : '— Đã hết —',
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.outline,
             ),

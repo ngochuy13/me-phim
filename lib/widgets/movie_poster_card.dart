@@ -22,9 +22,39 @@ class MoviePosterCard extends StatelessWidget {
     this.width = 120,
   });
 
+  /// Câu đọc lên cho trình đọc màn hình. Trước đây mỗi ô phát ra 3-4 node rời
+  /// ("Tên phim", "2024 · Vietsub", "HD", "Tập 12/24") nên nghe xong không ghép
+  /// lại được là của phim nào; gộp thành một câu.
+  String _semanticLabel() {
+    final parts = <String>[
+      movie.title,
+      if (movie.yearLabel.isNotEmpty) movie.yearLabel,
+      if (movie.lang.isNotEmpty) movie.lang,
+      if (movie.quality.isNotEmpty) movie.quality,
+      if (movie.episodeLabel.isNotEmpty) movie.episodeLabel,
+    ];
+    return parts.join(', ');
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      label: _semanticLabel(),
+      hint: 'Mở chi tiết phim',
+      excludeSemantics: true,
+      child: Tooltip(
+        // Tên phim trong ô lưới cắt còn một dòng; trên desktop rê chuột là đọc
+        // được đủ, khỏi phải bấm vào từng phim để biết tên.
+        message: movie.title,
+        waitDuration: const Duration(milliseconds: 600),
+        child: _card(context, scheme),
+      ),
+    );
+  }
+
+  Widget _card(BuildContext context, ColorScheme scheme) {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(AppCard.radius),

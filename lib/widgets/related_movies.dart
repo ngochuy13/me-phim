@@ -65,9 +65,7 @@ class _RelatedMoviesState extends State<RelatedMovies> {
       final id = byName[widget.movie.genres.first];
       if (id == null || id.isEmpty) return; // Không thể loại khớp -> ẩn.
       final list = await widget.api.fetchMovies(
-        filter: MovieFilter(
-          category: categories.firstWhere((c) => c.id == id),
-        ),
+        filter: MovieFilter(category: categories.firstWhere((c) => c.id == id)),
         page: 1,
       );
       // Bỏ lời gọi cũ (đổi phim giữa chừng nhờ didUpdateWidget tăng _gen) —
@@ -87,8 +85,8 @@ class _RelatedMoviesState extends State<RelatedMovies> {
     if (_movies.isEmpty) return const SizedBox.shrink();
     // Chiều cao hàng = bìa 2:3 + khối chữ, khối chữ co giãn theo cỡ chữ hệ thống.
     final rowHeight =
-        _cardWidth * 3 / 2 + _textBlock * MediaQuery.textScalerOf(context)
-            .scale(1);
+        _cardWidth * 3 / 2 +
+        _textBlock * MediaQuery.textScalerOf(context).scale(1);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -112,10 +110,7 @@ class _RelatedMoviesState extends State<RelatedMovies> {
               final m = _movies[i];
               return SizedBox(
                 width: _cardWidth,
-                child: MoviePosterCard(
-                  movie: m,
-                  onTap: () => widget.onTap(m),
-                ),
+                child: MoviePosterCard(movie: m, onTap: () => widget.onTap(m)),
               );
             },
           ),

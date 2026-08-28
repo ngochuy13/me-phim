@@ -19,7 +19,11 @@ import '../theme/tokens.dart';
 class BackupSection extends StatelessWidget {
   final Prefs prefs;
   final VoidCallback onChanged;
-  const BackupSection({super.key, required this.prefs, required this.onChanged});
+  const BackupSection({
+    super.key,
+    required this.prefs,
+    required this.onChanged,
+  });
 
   @override
   Widget build(BuildContext context) {

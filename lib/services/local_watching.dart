@@ -74,15 +74,16 @@ class LocalWatchingStore {
     for (final raw in imported) {
       final source = Json.text(raw['source'], or: sourceLane);
       if (source.isEmpty) continue; // mục không rõ nguồn -> bỏ, đừng đoán bừa
-      final movie = raw['movie'] is Map ? JsonMap.from(raw['movie'] as Map) : null;
+      final movie = raw['movie'] is Map
+          ? JsonMap.from(raw['movie'] as Map)
+          : null;
       if (movie == null) continue;
       final movieId = movie['id']?.toString() ?? '';
       if (movieId.isEmpty) continue;
 
-      final found =
-          own.indexWhere(
-            (m) => m['source'] == source && m['movie']?['id'] == movieId,
-          );
+      final found = own.indexWhere(
+        (m) => m['source'] == source && m['movie']?['id'] == movieId,
+      );
       if (found < 0) {
         // Mục mới — trước hết theo thời điểm file (đưa lên đầu theo ngày xem).
         own.add({...raw, 'source': source});
@@ -100,11 +101,14 @@ class LocalWatchingStore {
       }
     }
     // Sắp mới nhất trước rồi cắt hạn mức — y như `record`.
-    own.sort((a, b) =>
-        (Json.date(b['updatedAt']) ?? DateTime.fromMillisecondsSinceEpoch(0))
-            .compareTo(
-              Json.date(a['updatedAt']) ?? DateTime.fromMillisecondsSinceEpoch(0),
-            ));
+    own.sort(
+      (a, b) =>
+          (Json.date(b['updatedAt']) ?? DateTime.fromMillisecondsSinceEpoch(0))
+              .compareTo(
+                Json.date(a['updatedAt']) ??
+                    DateTime.fromMillisecondsSinceEpoch(0),
+              ),
+    );
     if (own.length > _maxEntries) {
       own.removeRange(_maxEntries, own.length);
     }

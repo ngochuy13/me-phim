@@ -1,53 +1,116 @@
 import 'package:flutter/material.dart';
 
 import '../models/movie.dart';
-import '../theme/tokens.dart';
 import '../utils/responsive.dart';
 import 'load_more_footer.dart';
 import 'movie_poster_card.dart';
+import 'skeleton.dart';
 
 /// Bố cục lưới poster dùng chung — số cột theo bề rộng, tỉ lệ ô, cache poster
-/// đúng cỡ hiển thị. [movieGridOf] dựng một [SliverGridDelegate] từ bề rộng;
-/// [cellWidthFor] tính bề rộng thực mỗi ô để cache ảnh khỏi upscale nhoè.
+/// đúng cỡ hiển thị. [MovieGridLayout.delegate] dựng [SliverGridDelegate] từ bề
+/// rộng; [MovieGridLayout.cellWidth] tính bề rộng thực mỗi ô để cache ảnh khỏi
+/// upscale nhoè.
 abstract final class MovieGridLayout {
   static const double ratio = 0.58;
+  static const double mainSpacing = 16;
+  static const double crossSpacing = 12;
+
+  /// Lề ngang của lưới: desktop thoáng hơn, điện thoại sát mép để ô poster to
+  /// nhất có thể trên màn hẹp.
+  static double gutter(BuildContext context) =>
+      Breakpoints.isWide(context) ? AppGridGutter.wide : AppGridGutter.narrow;
 
   static int columns(double width) => Breakpoints.movieColumns(width);
 
-  static double cellWidth(double totalWidth, int columns) =>
-      (totalWidth - 12 * 2 - (columns - 1) * 12) / columns;
+  static double cellWidth(double totalWidth, int columns, double gutter) =>
+      (totalWidth - gutter * 2 - (columns - 1) * crossSpacing) / columns;
 
   static SliverGridDelegate delegate(double totalWidth) {
-    final columns = Breakpoints.movieColumns(totalWidth);
     return SliverGridDelegateWithFixedCrossAxisCount(
-      crossAxisCount: columns,
-      mainAxisSpacing: 16,
-      crossAxisSpacing: 12,
+      crossAxisCount: columns(totalWidth),
+      mainAxisSpacing: mainSpacing,
+      crossAxisSpacing: crossSpacing,
       childAspectRatio: ratio,
     );
   }
 }
 
-/// Lưới poster phim dùng chung cho mọi màn danh sách (Home + Search + gợi ý).
+/// Hai mức lề của lưới. Tách hằng số ra đây để skeleton và lưới thật không bao
+/// giờ lệch nhau — lệch là dữ liệu về thì cả lưới trượt ngang một nhịp.
+abstract final class AppGridGutter {
+  static const double wide = 20;
+  static const double narrow = 12;
+}
+
+/// Lưới poster dưới dạng **sliver** để màn hình còn ghép thêm hero/thanh lọc
+/// vào cùng một mạch cuộn.
 ///
-/// Gom bố cục giống nhau — số cột theo bề rộng, tỉ lệ ô, cache poster đúng cỡ
-/// hiển thị, footer spinner khi còn trang — từng chỗ lặp 5 lần. Nhận `movies`,
-/// tự tính cột/ô, thêm một ô spinner cuối khi `hasMore`. Mọi màu từ token.
+/// Trước đây footer "đang tải thêm" bị nhét vào một ô lưới cao 2:3 — spinner
+/// lọt thỏm giữa một ô rỗng, còn khi tải lỗi thì chẳng có gì để bấm. Giờ footer
+/// là một dải riêng chạy hết bề ngang: quay khi đang tải, "Tải thêm" khi lỗi,
+/// "— Đã hết N phim —" khi xong.
+List<Widget> movieGridSlivers({
+  required BuildContext context,
+  // Bề rộng THỰC của vùng lưới, không phải của màn hình: lưới nằm trong
+  // ContentWidth nên trên desktop rộng hai số này lệch nhau, và lấy nhầm số
+  // màn hình thì poster bị cache ở cỡ to hơn ô, tốn RAM vô ích.
+  required double width,
+  required List<Movie> movies,
+  required ValueChanged<Movie> onTap,
+  required bool hasMore,
+  bool loadingMore = false,
+  bool loadMoreFailed = false,
+  VoidCallback? onRetryMore,
+  double topPadding = 0,
+}) {
+  final gutter = MovieGridLayout.gutter(context);
+  final columns = MovieGridLayout.columns(width);
+  final cellWidth = MovieGridLayout.cellWidth(width, columns, gutter);
+  return [
+    SliverPadding(
+      padding: EdgeInsets.fromLTRB(gutter, topPadding, gutter, 0),
+      sliver: SliverGrid.builder(
+        gridDelegate: MovieGridLayout.delegate(width),
+        itemCount: movies.length,
+        itemBuilder: (context, i) => MoviePosterCard(
+          movie: movies[i],
+          width: cellWidth,
+          onTap: () => onTap(movies[i]),
+        ),
+      ),
+    ),
+    SliverToBoxAdapter(
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 24),
+        child: LoadMoreFooter(
+          loading: loadingMore,
+          // Tải lỗi -> vẫn "còn nữa", nhưng kèm nút để người dùng chủ động thử
+          // lại; không có nút thì màn kẹt vĩnh viễn ở nửa danh sách.
+          hasMore: hasMore || loadMoreFailed,
+          onLoadMore: loadMoreFailed ? onRetryMore : null,
+          total: hasMore || loadMoreFailed ? null : movies.length,
+          unitLabel: 'phim',
+        ),
+      ),
+    ),
+  ];
+}
+
+/// Lưới poster tự cuộn — cho màn chỉ có mỗi lưới (kết quả tìm kiếm, gợi ý).
+/// Màn nào cần ghép hero/thanh lọc thì dùng [movieGridSlivers] trực tiếp.
 class MoviePosterGrid extends StatelessWidget {
   final List<Movie> movies;
   final ValueChanged<Movie> onTap;
   final ScrollController? controller;
 
-  /// Còn trang nào để hiển thị spinner footer không.
   final bool hasMore;
-
-  /// True khi lồng trong một [ListView] (phải tự đo chiều cao, không cuộn riêng).
-  final bool shrinkWrap;
+  final bool loadingMore;
+  final bool loadMoreFailed;
+  final VoidCallback? onRetryMore;
 
   /// True để lưới luôn cuộn được ngay cả khi nội dung ngắn (cho pull-to-refresh).
   final bool alwaysScrollable;
 
-  /// Lề trên — Home cần đè xuống sau thanh filter chips.
   final double topPadding;
 
   const MoviePosterGrid({
@@ -56,80 +119,63 @@ class MoviePosterGrid extends StatelessWidget {
     required this.onTap,
     this.controller,
     this.hasMore = false,
-    this.shrinkWrap = false,
+    this.loadingMore = false,
+    this.loadMoreFailed = false,
+    this.onRetryMore,
     this.alwaysScrollable = false,
     this.topPadding = 0,
   });
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth;
-        final columns = MovieGridLayout.columns(width);
-        final cellWidth = MovieGridLayout.cellWidth(width, columns);
-        final physics = shrinkWrap
-            ? const NeverScrollableScrollPhysics()
-            : alwaysScrollable
-            ? const AlwaysScrollableScrollPhysics()
-            : null;
-        return GridView.builder(
+    return ContentWidth(
+      child: LayoutBuilder(
+        builder: (context, constraints) => CustomScrollView(
           controller: controller,
-          shrinkWrap: shrinkWrap,
-          physics: physics,
-          padding: EdgeInsets.fromLTRB(12, topPadding, 12, 24),
-          gridDelegate: MovieGridLayout.delegate(width),
-          itemCount: movies.length + (hasMore ? 1 : 0),
-          itemBuilder: (context, i) => _cell(i, cellWidth: cellWidth),
-        );
-      },
-    );
-  }
-
-  Widget _cell(int i, {required double cellWidth}) {
-    // Ô cuối cùng khi còn trang = footer phân trang dùng chung (spinner).
-    if (i >= movies.length) {
-      return const LoadMoreFooter(loading: true, hasMore: true);
-    }
-    final movie = movies[i];
-    return MoviePosterCard(
-      movie: movie,
-      width: cellWidth,
-      onTap: () => onTap(movie),
+          physics: alwaysScrollable
+              ? const AlwaysScrollableScrollPhysics()
+              : null,
+          slivers: movieGridSlivers(
+            context: context,
+            width: constraints.maxWidth,
+            movies: movies,
+            onTap: onTap,
+            hasMore: hasMore,
+            loadingMore: loadingMore,
+            loadMoreFailed: loadMoreFailed,
+            onRetryMore: onRetryMore,
+            topPadding: topPadding,
+          ),
+        ),
+      ),
     );
   }
 }
 
-/// Placeholder shimmer cho lưới khi đang nạp bản đầu — giữ đúng số cột để khi
-/// dữ liệu về không bị nhảy layout.
+/// Khung lưới lúc nạp bản đầu — cùng số cột, cùng lề, cùng dáng ô với lưới
+/// thật, nên khi dữ liệu về không có cú nhảy layout nào.
 class MoviePosterGridPlaceholder extends StatelessWidget {
   final double topPadding;
   const MoviePosterGridPlaceholder({super.key, this.topPadding = 0});
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final columns = Breakpoints.movieColumns(constraints.maxWidth);
-        return GridView.builder(
-          padding: EdgeInsets.fromLTRB(12, topPadding, 12, 24),
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: columns,
-            mainAxisSpacing: 16,
-            crossAxisSpacing: 12,
-            childAspectRatio: 0.58,
-          ),
-          itemCount: columns * 3,
-          itemBuilder: (_, _) => Container(
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(AppCard.radius),
-            ),
-          ),
-        );
-      },
+    final gutter = MovieGridLayout.gutter(context);
+    return ContentWidth(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final columns = MovieGridLayout.columns(constraints.maxWidth);
+          return GridView.builder(
+            padding: EdgeInsets.fromLTRB(gutter, topPadding, gutter, 24),
+            // Khung xương không được cuộn: nó chỉ giữ chỗ, cuộn được sẽ làm
+            // người dùng tưởng phía dưới đã có phim.
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: MovieGridLayout.delegate(constraints.maxWidth),
+            itemCount: columns * 3,
+            itemBuilder: (_, _) => const MoviePosterCardSkeleton(),
+          );
+        },
+      ),
     );
   }
 }

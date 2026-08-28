@@ -115,7 +115,9 @@ class Prefs {
     final f = data['filter'];
     if (f is Map) {
       final fm = JsonMap.from(f);
-      if (fm['sort'] is String) await _sp.setString(_kSort, fm['sort'] as String);
+      if (fm['sort'] is String) {
+        await _sp.setString(_kSort, fm['sort'] as String);
+      }
       if (fm['categoryId'] is String) {
         await _sp.setString(_kCategoryId, fm['categoryId'] as String);
       }
@@ -128,8 +130,12 @@ class Prefs {
       if (fm['countryName'] is String) {
         await _sp.setString(_kCountryName, fm['countryName'] as String);
       }
-      if (fm['year'] is num) await _sp.setInt(_kYear, (fm['year'] as num).toInt());
-      if (fm['type'] is num) await _sp.setInt(_kType, (fm['type'] as num).toInt());
+      if (fm['year'] is num) {
+        await _sp.setInt(_kYear, (fm['year'] as num).toInt());
+      }
+      if (fm['type'] is num) {
+        await _sp.setInt(_kType, (fm['type'] as num).toInt());
+      }
     }
     final rate = data['playbackRate'];
     if (rate is num) await _sp.setDouble(_kPlaybackRate, rate.toDouble());

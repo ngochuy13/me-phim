@@ -129,11 +129,8 @@ class _DetailPageState extends State<DetailPage> {
   void _openMovie(Movie m) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => DetailPage(
-          api: widget.api,
-          prefs: widget.prefs,
-          movie: m,
-        ),
+        builder: (_) =>
+            DetailPage(api: widget.api, prefs: widget.prefs, movie: m),
       ),
     );
   }

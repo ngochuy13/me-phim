@@ -34,10 +34,7 @@ class FeedCache {
   }
 
   /// Đọc phim đã cache (mọi lứa tuổi) — gọi khi chưa có gì để hiện ngay.
-  List<Movie>? read({
-    required String sourceId,
-    required MovieFilter filter,
-  }) {
+  List<Movie>? read({required String sourceId, required MovieFilter filter}) {
     final raw = _sp.getString(_key(sourceId, filter));
     if (raw == null || raw.isEmpty) return null;
     try {
@@ -47,8 +44,7 @@ class FeedCache {
       if (movies is! List) return null;
       return [
         for (final m in movies)
-          if (m is Map)
-            Movie.fromCache(Map<String, dynamic>.from(m)),
+          if (m is Map) Movie.fromCache(Map<String, dynamic>.from(m)),
       ];
     } on FormatException {
       return null; // dữ liệu hỏng -> coi như chưa có cache

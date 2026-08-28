@@ -213,7 +213,11 @@ class _HeroCard extends StatelessWidget {
             fit: StackFit.expand,
             children: [
               if (url.isNotEmpty)
-                MovieCover(url: url, fit: BoxFit.cover, placeholderIconSize: 40),
+                MovieCover(
+                  url: url,
+                  fit: BoxFit.cover,
+                  placeholderIconSize: 40,
+                ),
               const DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
@@ -264,7 +268,10 @@ class _HeroCard extends StatelessWidget {
                       _subtitle(movie),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white70, fontSize: 12),
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 12,
+                      ),
                     ),
                   ],
                 ),
