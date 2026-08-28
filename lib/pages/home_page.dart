@@ -5,10 +5,11 @@ import '../models/movie.dart';
 import '../services/movie_api.dart';
 import '../services/prefs.dart';
 import '../theme/tokens.dart';
-import '../utils/responsive.dart';
-import '../widgets/movie_poster_card.dart';
+import '../widgets/movie_hero_carousel.dart';
+import '../widgets/movie_poster_grid.dart';
 import '../widgets/status_views.dart';
 import 'detail_page.dart';
+import 'search_page.dart';
 
 /// Tab "Phim mới": lưới poster, infinite scroll + pull-to-refresh, lọc theo
 /// khả năng nguồn.
@@ -39,6 +40,14 @@ class _HomePageState extends State<HomePage> {
   int _page = 1;
   bool _hasMore = true;
 
+  /// Phim cho banner quay "Xem nhiều" — tải một lần khi mở Home, không chặn
+  /// lưới (thiếu thì ẩn banner, lỗi thì nuốt im — banner là phụ).
+  List<Movie> _hero = const [];
+  bool _heroReady = false;
+  /// Tăng mỗi lần bắt đầu nạp hero — lời gọi cũ trả về sau thì bị bỏ (banner
+  /// không ghi đè bằng phim của nguồn trước đó khi đổi nguồn nhanh).
+  int _heroLoadGen = 0;
+
   @override
   void initState() {
     super.initState();
@@ -46,6 +55,7 @@ class _HomePageState extends State<HomePage> {
     _scroll.addListener(_onScroll);
     _load(initial: true);
     _loadFacets();
+    _loadHero();
     // Đổi nguồn -> nạp lại cả bộ lọc thể loại/quốc gia lẫn danh sách theo nguồn mới.
     widget.refreshTrigger?.addListener(_onSourceChanged);
   }
@@ -61,6 +71,29 @@ class _HomePageState extends State<HomePage> {
   void _onSourceChanged() {
     _load(initial: true);
     _loadFacets();
+    _loadHero();
+  }
+
+  /// Nạp phim "xem nhiều" cho banner quay. Nguồn không hỗ trợ sort này thì bỏ
+  /// qua; lỗi mạng nuốt im — banner không làm hỏng lưới phim chính.
+  Future<void> _loadHero() async {
+    if (!widget.api.can.sorts.contains(SortOption.mostViewed)) return;
+    final gen = ++_heroLoadGen;
+    try {
+      final list = await widget.api.fetchMovies(
+        filter: const MovieFilter(sort: SortOption.mostViewed),
+        page: 1,
+      );
+      // Bỏ lời gọi cũ trả về muộn (đổi nguồn giữa chừng) — chỉ chấp nhận kết
+      // quả của lần nạp mới nhất để banner không ghi đè bằng phim sai nguồn.
+      if (!mounted || gen != _heroLoadGen) return;
+      setState(() {
+        _hero = list.take(6).toList();
+        _heroReady = true;
+      });
+    } catch (_) {
+      // Ẩn banner khi không tải được là chấp nhận được.
+    }
   }
 
   void _onScroll() {
@@ -82,9 +115,35 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _load({bool initial = false}) async {
+    // Khởi động nhanh: nếu có cache trang-1 của (nguồn, lọc) này thì render
+    // ngay, rồi vẫn tải nền bản mới và ghi đè cache. Chỉ hiện nếu vài phim —
+    // tránh chớp trắng ảnh khi chỉ đổi lọc trong phiên.
+    if (initial && _movies.isEmpty) {
+      final cached = widget.prefs.feedCache.read(
+        sourceId: widget.api.source.id,
+        filter: _filter,
+      );
+      if (cached != null && cached.isNotEmpty) {
+        setState(() {
+          _movies
+            ..clear()
+            ..addAll(cached);
+          _page = 1;
+          _hasMore = cached.length >= 20;
+          _loading = false;
+        });
+      }
+    }
+
     try {
       final list = await widget.api.fetchMovies(filter: _filter, page: 1);
       if (!mounted) return;
+      // Ghi cache trang-1 mới — chỉ khi có dữ liệu hợp lệ để không xoá bản cũ.
+      widget.prefs.feedCache.save(
+        sourceId: widget.api.source.id,
+        filter: _filter,
+        movies: list,
+      );
       setState(() {
         _movies
           ..clear()
@@ -145,13 +204,117 @@ class _HomePageState extends State<HomePage> {
     _load(initial: true);
   }
 
+  /// Có bộ lọc nào đang khác mặc định không — quyết định có hiện dải "đang lọc".
+  bool _hasActiveFilter() {
+    final f = _filter;
+    final m = MovieFilter();
+    if (f.sort != m.sort) return true;
+    if (f.type != m.type) return true;
+    if (f.category.id.isNotEmpty) return true;
+    if (f.country.id.isNotEmpty) return true;
+    if (f.year != m.year) return true;
+    return false;
+  }
+
+  /// Nhãn ngắn cho từng chiều lọc đang áp — hiện trên dải active chip.
+  List<String> _activeFilterLabels() {
+    final f = _filter;
+    return [
+      if (f.sort != MovieFilter().sort) f.sort.label,
+      if (f.type != 0) switch (f.type) {
+        1 => 'Phim lẻ',
+        2 => 'Phim bộ',
+        _ => '',
+      },
+      if (f.category.id.isNotEmpty) f.category.name,
+      if (f.country.id.isNotEmpty) f.country.name,
+      if (f.year != 0) 'Năm ${f.year}',
+    ]..removeWhere((l) => l.isEmpty);
+  }
+
+  Widget _activeFilterStrip() {
+    final theme = Theme.of(context);
+    final labels = _activeFilterLabels();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 2, 12, 0),
+      child: Row(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final l in labels) _activeLabel(l),
+                ],
+              ),
+            ),
+          ),
+          // Nút "Xoá tất cả" — về đúng mặc định, kèm xoá cả chiều category.
+          TextButton.icon(
+            onPressed: _clearAllFilters,
+            style: TextButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+            ),
+            icon: const Icon(Icons.filter_alt_off_outlined, size: 16),
+            label: Text(
+              labels.length > 1 ? 'Xoá tất cả' : 'Xoá lọc',
+              style: theme.textTheme.labelSmall,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Một chip đã áp — nền nhạt accent, đọc là "đang lọc theo X".
+  Widget _activeLabel(String label) {
+    final p = context.palette;
+    return Container(
+      margin: const EdgeInsets.only(right: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: p.accentWash,
+        borderRadius: BorderRadius.circular(AppControl.radius),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: AppControl.pillFontSize,
+          fontWeight: FontWeight.w600,
+          color: p.accentOnSurface,
+        ),
+      ),
+    );
+  }
+
+  /// "Xoá tất cả" — reset về lọc mặc định và nạp lại lưới + lưu Prefs.
+  void _clearAllFilters() {
+    _applyFilter(MovieFilter());
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Phim mới')),
+      appBar: AppBar(
+        title: const Text('Phim mới'),
+        actions: [
+          if (widget.api.can.search)
+            IconButton(
+              tooltip: 'Tìm phim',
+              icon: const Icon(Icons.search),
+              onPressed: _openSearch,
+            ),
+        ],
+      ),
       body: Column(
         children: [
           if (widget.api.can.hasAnyFilter) _filterBar(),
+          // Dải bộ lọc đang áp — hiện khi lọc khác mặc định, kèm nút "Xoá tất cả".
+          if (_hasActiveFilter()) _activeFilterStrip(),
+          // Banner quay "Xem nhiều" — cố định phía trên lưới. Rỗng/lỗi thì ẩn.
+          if (_heroReady && _hero.isNotEmpty)
+            MovieHeroCarousel(movies: _hero, onTap: _openDetail),
           Expanded(child: _body()),
         ],
       ),
@@ -322,7 +485,9 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _body() {
-    if (_loading) return const _GridPlaceholder();
+    if (_loading) {
+      return const MoviePosterGridPlaceholder(topPadding: 8);
+    }
     if (_error != null) {
       return ErrorView(message: ErrorView.friendly(_error!), onRetry: _retry);
     }
@@ -339,50 +504,13 @@ class _HomePageState extends State<HomePage> {
     }
     return RefreshIndicator(
       onRefresh: _onRefresh,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          // Cột theo bề rộng thực (cap 4) — không dùng MaxCrossAxisExtent nữa
-          // vì trên màn rộng nó sinh quá nhiều cột, item nhỏ xíu xấu.
-          final columns = Breakpoints.movieColumns(constraints.maxWidth);
-          // Poster dọc (2:3) + 2 dòng text dưới — tỉ lệ cố định cho cell đủ cao.
-          const ratio = 0.58;
-          // Bề rộng thực mỗi cell (trừ lề 12+12 + khoảng cách giữa cột) để
-          // cache poster đúng kích thước hiển thị — tránh upscale nhoè.
-          final cellWidth =
-              (constraints.maxWidth - 12 * 2 - (columns - 1) * 12) / columns;
-          return GridView.builder(
-            controller: _scroll,
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
-            physics: const AlwaysScrollableScrollPhysics(),
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: columns,
-              mainAxisSpacing: 16,
-              crossAxisSpacing: 12,
-              childAspectRatio: ratio,
-            ),
-            itemCount: _movies.length + (_hasMore ? 1 : 0),
-            itemBuilder: (context, i) {
-              if (i >= _movies.length) {
-                return const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(12),
-                    child: SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(strokeWidth: 2.5),
-                    ),
-                  ),
-                );
-              }
-              final movie = _movies[i];
-              return MoviePosterCard(
-                movie: movie,
-                width: cellWidth,
-                onTap: () => _openDetail(movie),
-              );
-            },
-          );
-        },
+      child: MoviePosterGrid(
+        movies: _movies,
+        onTap: _openDetail,
+        controller: _scroll,
+        hasMore: _hasMore,
+        alwaysScrollable: true,
+        topPadding: 8,
       ),
     );
   }
@@ -395,36 +523,15 @@ class _HomePageState extends State<HomePage> {
       ),
     );
   }
+
+  void _openSearch() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => SearchPage(api: widget.api, prefs: widget.prefs),
+      ),
+    );
+  }
 }
 
 /// Placeholder shimmer cho lưới khi đang nạp bản đầu — giữ đúng số cột với
 /// lưới thật để khi dữ liệu về không bị nhảy layout.
-class _GridPlaceholder extends StatelessWidget {
-  const _GridPlaceholder();
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final columns = Breakpoints.movieColumns(constraints.maxWidth);
-        return GridView.builder(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: columns,
-            mainAxisSpacing: 16,
-            crossAxisSpacing: 12,
-            childAspectRatio: 0.58,
-          ),
-          itemCount: columns * 3,
-          itemBuilder: (_, _) => Container(
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(AppCard.radius),
-            ),
-          ),
-        );
-      },
-    );
-  }
-}

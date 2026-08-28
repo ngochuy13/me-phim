@@ -2,13 +2,13 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-import '../models/episode.dart';
 import '../models/movie.dart';
 import '../models/watch.dart';
 import '../services/movie_api.dart';
 import '../services/prefs.dart';
 import '../theme/glass_card.dart';
 import '../theme/tokens.dart';
+import '../widgets/backup_section.dart';
 import '../widgets/status_views.dart';
 import 'detail_page.dart';
 import 'player_page.dart';
@@ -89,7 +89,14 @@ class _WatchingPageState extends State<WatchingPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Đang xem')),
-      body: _items.isEmpty ? _empty() : _groupedList(),
+      body: Column(
+        children: [
+          BackupSection(prefs: widget.prefs, onChanged: _reload),
+          Expanded(
+            child: _items.isEmpty ? _empty() : _groupedList(),
+          ),
+        ],
+      ),
     );
   }
 
@@ -161,21 +168,11 @@ class _WatchingPageState extends State<WatchingPage> {
           api: widget.api,
           prefs: widget.prefs,
           movie: w.movie,
-          episode: _episodeFor(w),
+          episode: w.toEpisode(),
         ),
       ),
     );
   }
-
-  /// Dựng tập để mở player từ một mục "Đang xem" — chưa có tên tập nên dùng
-  /// nhãn đầy đủ (mùa + số). Trả lại nguồn dựa theo `movie.id` như thể tập tới
-  /// từ danh sách trang chi tiết của cùng phim.
-  Episode _episodeFor(Watch w) => Episode(
-    movieId: w.movie.id,
-    season: w.season,
-    index: w.episodeIndex,
-    name: w.episodeLabel,
-  );
 }
 
 /// Một nhóm nguồn trong danh sách — có tiêu đề khi hiển thị nhiều nguồn.

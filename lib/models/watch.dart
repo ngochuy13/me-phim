@@ -1,3 +1,4 @@
+import 'episode.dart';
 import 'movie.dart';
 
 /// Một mục trong danh sách "Đang xem": phim + tập + vị trí phát dở.
@@ -38,6 +39,15 @@ class Watch {
   /// Nhãn tập hiển thị trên thẻ "Đang xem".
   String get episodeLabel =>
       season <= 1 ? 'Tập $episodeIndex' : 'Mùa $season · Tập $episodeIndex';
+
+  /// Dựng [Episode] để mở player — bản ghi "đang xem" chưa có tên tập nên dùng
+  /// nhãn đầy đủ (mùa + số); player resolve link theo (movieId, season, index).
+  Episode toEpisode({String movieId = ''}) => Episode(
+    movieId: movieId.isEmpty ? movie.id : movieId,
+    season: season,
+    index: episodeIndex,
+    name: episodeLabel,
+  );
 
   Watch copyWith({
     Movie? movie,

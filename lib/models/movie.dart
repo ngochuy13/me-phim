@@ -80,6 +80,18 @@ class Movie {
     'episodeCurrent': episodeCurrent,
   };
 
+  /// Bản gọn để đổi key lưu JSON — ngoài [toStore], giữ thêm [countries],
+  /// [genres] (thẻ meta) và backdrop/description/status để trang chi tiết vẫn
+  /// đỡ bị trống khi mở từ cache mà mạng kém.
+  Map<String, dynamic> toCache() => {
+    ...toStore(),
+    'countries': countries,
+    'genres': genres,
+    'backdrop': backdrop,
+    'description': description,
+    'status': status,
+  };
+
   factory Movie.fromStore(Map<String, dynamic> m) => Movie(
     id: m['id']?.toString() ?? '',
     slug: m['slug']?.toString() ?? '',
@@ -93,4 +105,30 @@ class Movie {
     episodeTotal: (m['episodeTotal'] as num?)?.toInt() ?? 0,
     episodeCurrent: (m['episodeCurrent'] as num?)?.toInt() ?? 0,
   );
+
+  /// Khôi phục từ cache feed — giống [Movie.fromStore] nhưng còn đọc cả
+  /// [countries]/[genres] đã lưu qua [toCache] để thẻ hiện meta đủ.
+  factory Movie.fromCache(Map<String, dynamic> m) {
+    final base = Movie.fromStore(m);
+    return Movie(
+      id: base.id,
+      slug: base.slug,
+      title: base.title,
+      originTitle: base.originTitle,
+      poster: base.poster,
+      year: base.year,
+      quality: base.quality,
+      lang: base.lang,
+      type: base.type,
+      episodeTotal: base.episodeTotal,
+      episodeCurrent: base.episodeCurrent,
+      genres: List<String>.from(m['genres'] is List ? m['genres'] : const []),
+      countries: List<String>.from(
+        m['countries'] is List ? m['countries'] : const [],
+      ),
+      backdrop: m['backdrop']?.toString() ?? base.backdrop,
+      description: m['description']?.toString() ?? base.description,
+      status: m['status']?.toString() ?? base.status,
+    );
+  }
 }

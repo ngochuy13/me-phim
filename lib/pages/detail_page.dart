@@ -9,6 +9,8 @@ import '../services/prefs.dart';
 import '../theme/tokens.dart';
 import '../utils/responsive.dart';
 import '../widgets/movie_cover.dart';
+import '../widgets/related_movies.dart';
+import '../widgets/resume_bar.dart';
 import '../widgets/skeleton.dart';
 import '../widgets/status_views.dart';
 import 'player_page.dart';
@@ -39,6 +41,9 @@ class _DetailPageState extends State<DetailPage> {
   final List<Episode> _episodes = [];
   final Set<String> _episodeIds = {}; // chống trùng khi API lặp trang
 
+  /// Bấm để ResumeBar đọc lại tiến độ sau khi quay về từ player.
+  final ValueNotifier<int> _resumeRefresh = ValueNotifier(0);
+
   late Movie _movie = widget.movie;
   bool _loadingDetail = true;
   String? _detailError;
@@ -60,6 +65,7 @@ class _DetailPageState extends State<DetailPage> {
 
   @override
   void dispose() {
+    _resumeRefresh.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -119,22 +125,77 @@ class _DetailPageState extends State<DetailPage> {
   static String _friendlyError(Object e) =>
       e is ApiException ? e.message : 'Có lỗi xảy ra. Vui lòng thử lại sau.';
 
+  /// Mở phim liên quan: đẩy trang chi tiết mới của phim đó.
+  void _openMovie(Movie m) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => DetailPage(
+          api: widget.api,
+          prefs: widget.prefs,
+          movie: m,
+        ),
+      ),
+    );
+  }
+
+  /// Mọi đường mở player đều đi qua đây — sau khi pop thì cho ResumeBar đọc lại
+  /// tiến độ vừa cập nhật (SharedPreferences cập nhật cache bộ nhớ đồng bộ khi
+  /// `setString` nên đọc ngay sau pop là thấy giá trị mới).
+  void _pushPlayer(Episode ep, {bool restart = false}) {
+    Navigator.of(context)
+        .push(
+          MaterialPageRoute(
+            builder: (_) => PlayerPage(
+              api: widget.api,
+              prefs: widget.prefs,
+              movie: _movie,
+              episode: ep,
+              startFromBeginning: restart,
+            ),
+          ),
+        )
+        .then((_) {
+          if (mounted) _resumeRefresh.value++;
+        });
+  }
+
   void _openEpisode(Episode ep) {
     if (!_canOpen(ep.index)) {
       _snack('Tập này đang khoá — chưa phát được.');
       return;
     }
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => PlayerPage(
-          api: widget.api,
-          prefs: widget.prefs,
-          movie: _movie,
-          episode: ep,
-        ),
-      ),
-    );
+    _pushPlayer(ep);
   }
+
+  /// "Tiếp tục xem" từ dải resume — mở đúng tập đang dở, player tự seek chỗ cũ.
+  void _resume(Episode ep) => _pushPlayer(ep);
+
+  /// "Xem từ đầu" — mở tập 1 và bỏ qua tiến độ đã lưu (player không seek).
+  void _restart() {
+    final first = _episodes.isEmpty
+        ? null
+        : _episodes.firstWhere(
+            (e) => e.index == 1,
+            orElse: () => _episodes.first,
+          );
+    if (first == null) {
+      _snack('Chưa có tập nào để phát.');
+      return;
+    }
+    _pushPlayer(first, restart: true);
+  }
+
+  /// Dải "Xem tiếp dở" — hiện đầu trang chi tiết khi phim đang xem dở.
+  Widget _resumeBar() => ResumeBar(
+    key: ValueKey('resume:${_movie.id}'),
+    prefs: widget.prefs,
+    movie: _movie,
+    // Khóa theo đúng nguồn đang xem ở trang này — nhất quán với nơi player ghi.
+    sourceId: widget.api.source.id,
+    refresh: _resumeRefresh,
+    onResume: _resume,
+    onRestart: _restart,
+  );
 
   void _snack(String msg) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
@@ -158,12 +219,23 @@ class _DetailPageState extends State<DetailPage> {
           controller: _scroll,
           slivers: [
             _buildHeader(),
+            SliverToBoxAdapter(child: _resumeBar()),
             SliverToBoxAdapter(
               child: _InfoSection(
                 movie: _movie,
                 loading: _loadingDetail,
                 detailError: _detailError,
                 onRetryDetail: _loadDetail,
+              ),
+            ),
+            SliverToBoxAdapter(
+              child: RelatedMovies(
+                // Key theo id — mở liên quan đẩy DetailPage mới nên state này
+                // tạo lại, nhưng giữ key phòng trường hợp tái dùng cùng state.
+                key: ValueKey('related:${_movie.id}'),
+                api: widget.api,
+                movie: _movie,
+                onTap: _openMovie,
               ),
             ),
             SliverToBoxAdapter(child: _episodesHeader()),
@@ -202,6 +274,7 @@ class _DetailPageState extends State<DetailPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 RepaintBoundary(child: _LeftHero(movie: _movie)),
+                _resumeBar(),
                 _InfoSection(
                   movie: _movie,
                   loading: _loadingDetail,
@@ -225,7 +298,18 @@ class _DetailPageState extends State<DetailPage> {
         Expanded(
           child: CustomScrollView(
             controller: _scroll,
-            slivers: [_buildEpisodeSliver()],
+            slivers: [
+              _buildEpisodeSliver(),
+              // Dải phim liên quan nằm cuối danh sách tập, cuộn chung.
+              SliverToBoxAdapter(
+                child: RelatedMovies(
+                  key: ValueKey('related:${_movie.id}'),
+                  api: widget.api,
+                  movie: _movie,
+                  onTap: _openMovie,
+                ),
+              ),
+            ],
           ),
         ),
       ],

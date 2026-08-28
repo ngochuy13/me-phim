@@ -64,6 +64,52 @@ class WatchProgressStore {
     await _sp.setString(_key(source), jsonEncode(_pruned(table)));
   }
 
+  // ----- Xuất / nhập (sao lưu) -----
+
+  /// Toàn bộ bảng tiến độ của [source] — dùng để đóng gói vào file sao lưu.
+  /// Trả `{}` nếu nguồn chưa từng lưu gì.
+  Map<String, dynamic> exportTable(MovieSource source) {
+    final raw = _sp.getString(_key(source)) ?? '';
+    if (raw.isEmpty) return {};
+    try {
+      final decoded = jsonDecode(raw);
+      return decoded is Map ? JsonMap.from(decoded) : {};
+    } on FormatException {
+      return {}; // dữ liệu hỏng -> xuất rỗng, khỏi gói rác
+    }
+  }
+
+  /// Trộn bảng tiến độ của nguồn từ file sao lưu vào máy này. Với mỗi
+  /// (movieId, mùa:tập) giữ bản có dấu thời gian *xem gần nhất* — chỉ tiến
+  /// không lùi, nhập qua nhập lại không mất chỗ đang xem. Trả số tập đã cập nhật.
+  Future<int> mergeTable(MovieSource source, JsonMap table) async {
+    final dst = _table(source);
+    var updated = 0;
+    for (final movie in table.entries) {
+      final srcMovie = _movie(movie.value);
+      if (srcMovie == null) continue;
+      final dstMovie = dst[movie.key] is Map
+          ? JsonMap.from(dst[movie.key] as Map)
+          : <String, dynamic>{};
+      for (final ep in srcMovie.entries) {
+        final srcEntry = ep.value is Map ? JsonMap.from(ep.value as Map) : null;
+        if (srcEntry == null) continue;
+        final srcSeen = Json.integer(srcEntry[_kSeenAt]);
+        final dstSeen = Json.integer(dstMovie[ep.key] is Map
+            ? (dstMovie[ep.key] as Map)[_kSeenAt]
+            : 0);
+        // Chỉ ghi đè khi file mới hơn — đúng với chủ ý "trộn, không đè lùi".
+        if (srcSeen > dstSeen) {
+          dstMovie[ep.key] = srcEntry;
+          updated++;
+        }
+      }
+      dst[movie.key] = dstMovie;
+    }
+    await _sp.setString(_key(source), jsonEncode(_pruned(dst)));
+    return updated;
+  }
+
   String _key(MovieSource source) => '${_kPrefix}_${source.id}';
 
   JsonMap _table(MovieSource source) {
