@@ -5,10 +5,10 @@ import '../models/movie.dart';
 import '../services/movie_api.dart';
 import '../services/prefs.dart';
 import '../theme/tokens.dart';
-import '../utils/responsive.dart';
-import '../widgets/movie_poster_card.dart';
+import '../widgets/movie_poster_grid.dart';
 import '../widgets/status_views.dart';
 import 'detail_page.dart';
+import 'search_page.dart';
 
 /// Tab "Phim mới": lưới poster, infinite scroll + pull-to-refresh, lọc theo
 /// khả năng nguồn.
@@ -148,7 +148,17 @@ class _HomePageState extends State<HomePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Phim mới')),
+      appBar: AppBar(
+        title: const Text('Phim mới'),
+        actions: [
+          if (widget.api.can.search)
+            IconButton(
+              tooltip: 'Tìm phim',
+              icon: const Icon(Icons.search),
+              onPressed: _openSearch,
+            ),
+        ],
+      ),
       body: Column(
         children: [
           if (widget.api.can.hasAnyFilter) _filterBar(),
@@ -322,7 +332,9 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _body() {
-    if (_loading) return const _GridPlaceholder();
+    if (_loading) {
+      return const MoviePosterGridPlaceholder(topPadding: 8);
+    }
     if (_error != null) {
       return ErrorView(message: ErrorView.friendly(_error!), onRetry: _retry);
     }
@@ -339,50 +351,13 @@ class _HomePageState extends State<HomePage> {
     }
     return RefreshIndicator(
       onRefresh: _onRefresh,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          // Cột theo bề rộng thực (cap 4) — không dùng MaxCrossAxisExtent nữa
-          // vì trên màn rộng nó sinh quá nhiều cột, item nhỏ xíu xấu.
-          final columns = Breakpoints.movieColumns(constraints.maxWidth);
-          // Poster dọc (2:3) + 2 dòng text dưới — tỉ lệ cố định cho cell đủ cao.
-          const ratio = 0.58;
-          // Bề rộng thực mỗi cell (trừ lề 12+12 + khoảng cách giữa cột) để
-          // cache poster đúng kích thước hiển thị — tránh upscale nhoè.
-          final cellWidth =
-              (constraints.maxWidth - 12 * 2 - (columns - 1) * 12) / columns;
-          return GridView.builder(
-            controller: _scroll,
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
-            physics: const AlwaysScrollableScrollPhysics(),
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: columns,
-              mainAxisSpacing: 16,
-              crossAxisSpacing: 12,
-              childAspectRatio: ratio,
-            ),
-            itemCount: _movies.length + (_hasMore ? 1 : 0),
-            itemBuilder: (context, i) {
-              if (i >= _movies.length) {
-                return const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(12),
-                    child: SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(strokeWidth: 2.5),
-                    ),
-                  ),
-                );
-              }
-              final movie = _movies[i];
-              return MoviePosterCard(
-                movie: movie,
-                width: cellWidth,
-                onTap: () => _openDetail(movie),
-              );
-            },
-          );
-        },
+      child: MoviePosterGrid(
+        movies: _movies,
+        onTap: _openDetail,
+        controller: _scroll,
+        hasMore: _hasMore,
+        alwaysScrollable: true,
+        topPadding: 8,
       ),
     );
   }
@@ -395,36 +370,15 @@ class _HomePageState extends State<HomePage> {
       ),
     );
   }
+
+  void _openSearch() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => SearchPage(api: widget.api, prefs: widget.prefs),
+      ),
+    );
+  }
 }
 
 /// Placeholder shimmer cho lưới khi đang nạp bản đầu — giữ đúng số cột với
 /// lưới thật để khi dữ liệu về không bị nhảy layout.
-class _GridPlaceholder extends StatelessWidget {
-  const _GridPlaceholder();
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final columns = Breakpoints.movieColumns(constraints.maxWidth);
-        return GridView.builder(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: columns,
-            mainAxisSpacing: 16,
-            crossAxisSpacing: 12,
-            childAspectRatio: 0.58,
-          ),
-          itemCount: columns * 3,
-          itemBuilder: (_, _) => Container(
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(AppCard.radius),
-            ),
-          ),
-        );
-      },
-    );
-  }
-}

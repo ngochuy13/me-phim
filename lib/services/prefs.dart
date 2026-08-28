@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/category.dart';
 import 'api_types.dart';
 import 'local_watching.dart';
+import 'search_history.dart';
 import 'source/movie_source.dart';
 import 'source/source_registry.dart';
 import 'watch_progress.dart';
@@ -64,6 +65,10 @@ class Prefs {
       slug: '',
     );
   }
+
+  // ----- Lịch sử tìm kiếm -----
+
+  late final SearchHistoryStore searchHistory = SearchHistoryStore(_sp);
 
   // ----- Store tiến độ / danh sách xem -----
 
