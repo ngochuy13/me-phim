@@ -4,12 +4,42 @@
 
 ## ✨ Tính năng
 
-- **Trang chủ** — danh sách phim mới với bộ lọc (thể loại, quốc gia, năm, sắp xếp) và tìm kiếm theo từ khoá (có debounce + lịch sử tìm kiếm).
-- **Chi tiết phim** — backdrop mờ + poster, trạng thái, mô tả (thu gọn/mở rộng), danh sách tập nạp lười (lazy loading).
-- **Player** — phát phim native với `media_kit` (libmpv) hỗ trợ HLS/m3u8.
-- **Xem tiếp** — lưu tiến độ xem cục bộ qua `shared_preferences`, tiếp tục xem từ nơi đã dừng.
-- **Đa nguồn (kiến trúc plugin)** — nguồn nào không hỗ trợ tính năng nào thì tắt cờ tương ứng trong `SourceCapabilities`.
+- **Trang chủ** — lưới phim mới + **hero carousel** thu gọn khi cuộn, bộ lọc
+  (thể loại, quốc gia, năm, sắp xếp), tìm kiếm có debounce + lịch sử, cuộn vô
+  hạn, kéo-refresh.
+- **Chi tiết phim** — backdrop mờ + poster, trạng thái, mô tả thu gọn/mở rộng,
+  danh sách tập nạp lười kèm **vạch tiến độ từng tập**, dòng **phim liên quan**
+  (tự ẩn khi nguồn không hỗ trợ — không bao giờ làm sập màn).
+- **Player** — phát native với `media_kit` (libmpv), hỗ trợ HLS/m3u8, chỉnh tốc
+  độ và chất lượng.
+- **Xem tiếp** — thanh "tiếp tục xem" ghim sẵn, tiến độ lưu cục bộ, mở lại là
+  seek đúng chỗ đã dừng.
+- **Tìm kiếm** — gợi ý theo lịch sử, xoá **từng** từ khoá chứ không chỉ xoá sạch.
+- **Sao lưu & đồng bộ** — xuất/nhập tiến độ xem ra file JSON; nhập là **trộn**,
+  chỉ tiến không lùi, nhập qua nhập lại không mất chỗ đang xem.
+- **Đa nguồn (kiến trúc plugin)** — nguồn nào không hỗ trợ tính năng nào thì tắt
+  cờ tương ứng trong `SourceCapabilities`, UI tự ẩn phần đó.
 - **Theme tối/sáng** theo hệ thiết kế Liquid Glass (xem `lib/theme/tokens.dart`).
+
+## 📱 Giao diện & mobile
+
+Cùng bộ token và cùng luật bố cục với [me-truyen-chu](../me-truyen-chu) — app
+chuẩn của bộ:
+
+- **Token tập trung** — `theme/tokens.dart` giữ `AppPalette` / `AppSpace` /
+  `AppControl` / `AppMotion`; không có màu hay khoảng cách "chế" rải trong page.
+- **Responsive thật** — `Breakpoints` + `ContentWidth`. Lưới poster: **2 cột
+  trên điện thoại** (poster một cột biến lưới phim thành danh sách chữ), 3 cột
+  từ 820px, **cap cứng 4 cột** vì poster dọc hơn bìa truyện — chia tiếp là ô
+  nhỏ xíu.
+- **Skeleton theo đúng hình** của nội dung sắp hiện, không phải spinner giữa
+  màn — dữ liệu về thì không có cú nhảy bố cục.
+- **Empty & error luôn có lối ra** — mọi màn "chưa có gì" kèm một nút đưa người
+  dùng đi tiếp, mọi lỗi đều có "Thử lại". Không có ngõ cụt.
+- **Phân trang dùng chung** — `PaginatedListController` gom `page` / `loading` /
+  `hasMore` / dedup / chống race khi đổi bộ lọc nhanh. Lỗi tải thêm được **giữ
+  lại** thay vì nuốt im, nên không còn vòng lặp gọi lại API đang hỏng mỗi lần
+  chạm đáy.
 
 ## 🧱 Kiến trúc
 
@@ -34,7 +64,9 @@ lib/
 │   ├── sources/mamphim/      # Nguồn MamPhim: backend + mapper
 │   └── ...                   # prefs, watch_progress, search_history…
 ├── models/                   # watch, category, episode, movie
-├── widgets/                  # Cinema-style: poster grid, cover, skeleton, status views
+├── widgets/                  # Cinema-style: poster grid, cover, skeleton,
+│                             # status_views, pill_choice, section_header,
+│                             # paginated_list_controller, collapsing_hero
 └── theme/                    # tokens, app_theme, glass_card (Liquid Glass)
 ```
 
@@ -90,8 +122,19 @@ flutter build web      # Web
 ## 🧪 Kiểm thử
 
 ```bash
-flutter test
+dart format lib/ test/
+flutter analyze     # 0 issue
+flutter test        # 33 test
 ```
+
+Bao phủ phần **logic thuần** dễ hỏng âm thầm nhất:
+
+| File test | Khoá lại điều gì |
+|-----------|------------------|
+| `paginated_list_controller_test.dart` | dedup giữa hai trang, nguồn quay vòng về trang 1, lỗi tải thêm không tự gọi lại, kết quả cũ không ghi đè kết quả mới, refresh không nháy về khung xương |
+| `watch_progress_test.dart` | vị trí đúng theo (phim, mùa, tập), kẹp 0..1, trộn sao lưu chỉ tiến không lùi |
+| `responsive_test.dart` | số cột theo bề rộng, `ContentWidth` không ép hẹp trên điện thoại |
+| `widget_test.dart` | app dựng được, đủ 4 tab |
 
 ## 🛠 Công nghệ chính
 

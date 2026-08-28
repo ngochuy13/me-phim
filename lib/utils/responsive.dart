@@ -17,10 +17,11 @@ class Breakpoints {
   /// **Cap cứng ở 4** — poster phim dọc hơn bìa truyện, quá nhiều cột làm ô
   /// nhỏ xíu nhìn xấu (user yêu cầu "1 hàng ~4 item"). Desktop rộng vẫn giữ 4,
   /// chỉ thu hẹp khi cửa sổ nhỏ lại.
+  /// Điện thoại luôn giữ **2 cột**: poster một cột trên màn dọc biến lưới phim
+  /// thành danh sách chữ và bắt cuộn gấp đôi để xem cùng số phim.
   static int movieColumns(double width) {
     if (width >= 1200) return 4;
     if (width >= 820) return 3;
-    if (width >= 520) return 2;
     return 2;
   }
 }
