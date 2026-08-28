@@ -2,6 +2,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/category.dart';
 import 'api_types.dart';
+import 'feed_cache.dart';
 import 'local_watching.dart';
 import 'search_history.dart';
 import 'source/movie_source.dart';
@@ -22,6 +23,7 @@ class Prefs {
   static const _kCountryName = 'filter_country_name';
   static const _kYear = 'filter_year';
   static const _kType = 'filter_type';
+  static const _kPlaybackRate = 'playback_rate';
 
   static Future<Prefs> load() async {
     final sp = await SharedPreferences.getInstance();
@@ -66,6 +68,12 @@ class Prefs {
     );
   }
 
+  // ----- Tốc độ phát -----
+
+  double get playbackRate => _sp.getDouble(_kPlaybackRate) ?? 1.0;
+  Future<void> savePlaybackRate(double rate) =>
+      _sp.setDouble(_kPlaybackRate, rate);
+
   // ----- Lịch sử tìm kiếm -----
 
   late final SearchHistoryStore searchHistory = SearchHistoryStore(_sp);
@@ -74,6 +82,10 @@ class Prefs {
 
   late final WatchProgressStore watchProgress = WatchProgressStore(_sp);
   late final LocalWatchingStore localWatching = LocalWatchingStore(_sp);
+
+  // ----- Cache feed khởi động nhanh -----
+
+  late final FeedCache feedCache = FeedCache(_sp);
 
   static T? _enumByName<T extends Enum>(List<T> values, String? name) {
     if (name == null) return null;

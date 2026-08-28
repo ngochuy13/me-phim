@@ -1,11 +1,11 @@
 {
-    "name": "me_phim",
-    "short_name": "me_phim",
+    "name": "Mê Phim",
+    "short_name": "Mê Phim",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "Me Phim - movie streaming app",
+    "description": "Mê Phim - ứng dụng xem phim",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

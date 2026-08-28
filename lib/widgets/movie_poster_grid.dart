@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/movie.dart';
 import '../theme/tokens.dart';
 import '../utils/responsive.dart';
+import 'load_more_footer.dart';
 import 'movie_poster_card.dart';
 
 /// Bố cục lưới poster dùng chung — số cột theo bề rộng, tỉ lệ ô, cache poster
@@ -86,17 +87,9 @@ class MoviePosterGrid extends StatelessWidget {
   }
 
   Widget _cell(int i, {required double cellWidth}) {
+    // Ô cuối cùng khi còn trang = footer phân trang dùng chung (spinner).
     if (i >= movies.length) {
-      return const Center(
-        child: Padding(
-          padding: EdgeInsets.all(12),
-          child: SizedBox(
-            width: 22,
-            height: 22,
-            child: CircularProgressIndicator(strokeWidth: 2.5),
-          ),
-        ),
-      );
+      return const LoadMoreFooter(loading: true, hasMore: true);
     }
     final movie = movies[i];
     return MoviePosterCard(

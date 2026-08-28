@@ -115,9 +115,35 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _load({bool initial = false}) async {
+    // Khởi động nhanh: nếu có cache trang-1 của (nguồn, lọc) này thì render
+    // ngay, rồi vẫn tải nền bản mới và ghi đè cache. Chỉ hiện nếu vài phim —
+    // tránh chớp trắng ảnh khi chỉ đổi lọc trong phiên.
+    if (initial && _movies.isEmpty) {
+      final cached = widget.prefs.feedCache.read(
+        sourceId: widget.api.source.id,
+        filter: _filter,
+      );
+      if (cached != null && cached.isNotEmpty) {
+        setState(() {
+          _movies
+            ..clear()
+            ..addAll(cached);
+          _page = 1;
+          _hasMore = cached.length >= 20;
+          _loading = false;
+        });
+      }
+    }
+
     try {
       final list = await widget.api.fetchMovies(filter: _filter, page: 1);
       if (!mounted) return;
+      // Ghi cache trang-1 mới — chỉ khi có dữ liệu hợp lệ để không xoá bản cũ.
+      widget.prefs.feedCache.save(
+        sourceId: widget.api.source.id,
+        filter: _filter,
+        movies: list,
+      );
       setState(() {
         _movies
           ..clear()
@@ -178,6 +204,95 @@ class _HomePageState extends State<HomePage> {
     _load(initial: true);
   }
 
+  /// Có bộ lọc nào đang khác mặc định không — quyết định có hiện dải "đang lọc".
+  bool _hasActiveFilter() {
+    final f = _filter;
+    final m = MovieFilter();
+    if (f.sort != m.sort) return true;
+    if (f.type != m.type) return true;
+    if (f.category.id.isNotEmpty) return true;
+    if (f.country.id.isNotEmpty) return true;
+    if (f.year != m.year) return true;
+    return false;
+  }
+
+  /// Nhãn ngắn cho từng chiều lọc đang áp — hiện trên dải active chip.
+  List<String> _activeFilterLabels() {
+    final f = _filter;
+    return [
+      if (f.sort != MovieFilter().sort) f.sort.label,
+      if (f.type != 0) switch (f.type) {
+        1 => 'Phim lẻ',
+        2 => 'Phim bộ',
+        _ => '',
+      },
+      if (f.category.id.isNotEmpty) f.category.name,
+      if (f.country.id.isNotEmpty) f.country.name,
+      if (f.year != 0) 'Năm ${f.year}',
+    ]..removeWhere((l) => l.isEmpty);
+  }
+
+  Widget _activeFilterStrip() {
+    final theme = Theme.of(context);
+    final labels = _activeFilterLabels();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 2, 12, 0),
+      child: Row(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final l in labels) _activeLabel(l),
+                ],
+              ),
+            ),
+          ),
+          // Nút "Xoá tất cả" — về đúng mặc định, kèm xoá cả chiều category.
+          TextButton.icon(
+            onPressed: _clearAllFilters,
+            style: TextButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+            ),
+            icon: const Icon(Icons.filter_alt_off_outlined, size: 16),
+            label: Text(
+              labels.length > 1 ? 'Xoá tất cả' : 'Xoá lọc',
+              style: theme.textTheme.labelSmall,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Một chip đã áp — nền nhạt accent, đọc là "đang lọc theo X".
+  Widget _activeLabel(String label) {
+    final p = context.palette;
+    return Container(
+      margin: const EdgeInsets.only(right: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: p.accentWash,
+        borderRadius: BorderRadius.circular(AppControl.radius),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: AppControl.pillFontSize,
+          fontWeight: FontWeight.w600,
+          color: p.accentOnSurface,
+        ),
+      ),
+    );
+  }
+
+  /// "Xoá tất cả" — reset về lọc mặc định và nạp lại lưới + lưu Prefs.
+  void _clearAllFilters() {
+    _applyFilter(MovieFilter());
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -195,6 +310,8 @@ class _HomePageState extends State<HomePage> {
       body: Column(
         children: [
           if (widget.api.can.hasAnyFilter) _filterBar(),
+          // Dải bộ lọc đang áp — hiện khi lọc khác mặc định, kèm nút "Xoá tất cả".
+          if (_hasActiveFilter()) _activeFilterStrip(),
           // Banner quay "Xem nhiều" — cố định phía trên lưới. Rỗng/lỗi thì ẩn.
           if (_heroReady && _hero.isNotEmpty)
             MovieHeroCarousel(movies: _hero, onTap: _openDetail),
