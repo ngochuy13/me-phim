@@ -190,10 +190,27 @@ class _PlayerPageState extends State<PlayerPage> {
     }
     final controller = _videoController!;
     return Column(
+      // Kéo con rộng hết bề ngang -> khối tên phim bám mép trái như đã khai
+      // `CrossAxisAlignment.start` bên dưới (mặc định center làm nó co lại
+      // rồi nằm giữa).
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AspectRatio(
-          aspectRatio: 16 / 9,
-          child: Video(controller: controller, controls: MaterialVideoControls),
+        // Khung phát nhận **phần cao còn lại** rồi mới thu về 16:9 bên trong —
+        // để `AspectRatio` tự do là cửa sổ ngang bị tràn đáy (16:9 theo bề
+        // ngang cao hơn cả body).
+        Expanded(
+          child: ColoredBox(
+            color: Colors.black,
+            child: Center(
+              child: AspectRatio(
+                aspectRatio: 16 / 9,
+                child: Video(
+                  controller: controller,
+                  controls: MaterialVideoControls,
+                ),
+              ),
+            ),
+          ),
         ),
         Padding(
           padding: const EdgeInsets.all(16),
@@ -203,6 +220,8 @@ class _PlayerPageState extends State<PlayerPage> {
               Text(
                 widget.movie.title,
                 style: Theme.of(context).textTheme.titleLarge,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
               const SizedBox(height: 4),
               Text(
@@ -210,6 +229,8 @@ class _PlayerPageState extends State<PlayerPage> {
                     ? '${widget.episode.label} · ${widget.episode.serverName}'
                     : widget.episode.label,
                 style: Theme.of(context).textTheme.bodyMedium,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ],
           ),

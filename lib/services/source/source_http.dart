@@ -56,15 +56,16 @@ mixin SourceHttp on MovieBackend {
 
   /// Lấy **body HTML** nguyên vẹn (không decode JSON) — dùng cho trang player
   /// embed trả HTML ẩn JSON.
+  ///
+  /// [path] là đường dẫn tương đối theo [baseUrl], **hoặc URL tuyệt đối** khi
+  /// nguồn trả thẳng link embed — URL tuyệt đối giữ nguyên, không ghép base
+  /// (ghép vào là ra `.../api/v1/https://...` rồi 404).
   Future<String> getBody(String path, Map<String, dynamic> query) async {
+    if (_isAbsolute(path)) return _getBody(_withQuery(Uri.parse(path), query));
     final hosts = baseUrls;
     for (var attempt = 0; attempt < hosts.length; attempt++) {
       final index = (_hostIndex + attempt) % hosts.length;
-      final uri = Uri.parse('${hosts[index]}/$path').replace(
-        queryParameters: query.isEmpty
-            ? null
-            : query.map((k, v) => MapEntry(k, v.toString())),
-      );
+      final uri = _uri(hosts[index], path, query);
       try {
         final res = await httpClient
             .get(uri, headers: headers(auth: false, json: false))
@@ -84,12 +85,33 @@ mixin SourceHttp on MovieBackend {
     throw const ApiException('Không kết nối được máy chủ. Kiểm tra mạng.');
   }
 
+  static bool _isAbsolute(String path) =>
+      path.startsWith('http://') || path.startsWith('https://');
+
   Uri _uri(String base, String path, Map<String, dynamic> query) =>
-      Uri.parse('$base/$path').replace(
-        queryParameters: query.isEmpty
-            ? null
-            : query.map((k, v) => MapEntry(k, v.toString())),
-      );
+      _withQuery(Uri.parse('$base/$path'), query);
+
+  static Uri _withQuery(Uri uri, Map<String, dynamic> query) => query.isEmpty
+      ? uri
+      : uri.replace(
+          queryParameters: query.map((k, v) => MapEntry(k, v.toString())),
+        );
+
+  /// Một lần GET trả body thô; lỗi mạng -> [ApiException] tiếng Việt.
+  Future<String> _getBody(Uri uri) async {
+    try {
+      final res = await httpClient
+          .get(uri, headers: headers(auth: false, json: false))
+          .timeout(timeout);
+      _log('GET', uri, status: res.statusCode);
+      healthy.value = true;
+      return utf8.decode(res.bodyBytes);
+    } catch (e) {
+      _log('GET', uri, error: e);
+      healthy.value = false;
+      throw const ApiException('Không kết nối được máy chủ. Kiểm tra mạng.');
+    }
+  }
 
   Future<dynamic> _send(
     String method,
