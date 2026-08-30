@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/movie_api.dart';
 import '../services/prefs.dart';
+import '../services/sync/sync_service.dart';
 import '../theme/glass_card.dart';
 import '../theme/tokens.dart';
 import '../utils/responsive.dart';
@@ -33,7 +34,10 @@ class _SourcePageState extends State<SourcePage> {
 
   Future<void> _setHidden(MovieSource s, bool hidden) async {
     final changed = await widget.prefs.setSourceHidden(s.id, hidden);
-    if (!changed || !mounted) return;
+    if (!changed) return;
+    // Nguồn chết là chết ở mọi máy -> đẩy danh sách ẩn sang máy khác.
+    SyncService.instance.schedule();
+    if (!mounted) return;
     setState(() {});
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()

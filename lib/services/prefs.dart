@@ -10,6 +10,7 @@ import 'local_watching.dart';
 import 'search_history.dart';
 import 'source/movie_source.dart';
 import 'source/source_registry.dart';
+import 'sync/sync_store.dart';
 import 'watch_progress.dart';
 
 /// Lưu/đọc tuỳ chọn người dùng (nguồn đang chọn, bộ lọc) qua [SharedPreferences].
@@ -29,6 +30,13 @@ class Prefs {
   static const _kPlaybackRate = 'playback_rate';
   static const _kHiddenSources = 'hidden_sources';
   static const _kHiddenSourcesAt = 'hidden_sources_at';
+
+  // ----- Đồng bộ nhiều máy -----
+  //
+  // Chỉ giữ *trạng thái* đồng bộ (mã, phiên, lần chạy cuối). Dữ liệu đem đồng
+  // bộ vẫn là các kho ở trên, gói lại bởi `BackupService`.
+
+  late final SyncStore sync = SyncStore(_sp);
 
   static Future<Prefs> load() async {
     final sp = await SharedPreferences.getInstance();

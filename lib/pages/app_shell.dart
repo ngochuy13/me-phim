@@ -33,11 +33,29 @@ class _AppShellState extends State<AppShell> {
   /// Đổi nguồn => cả tab Phim mới lẫn Đang xem nạp lại theo nguồn mới.
   final ValueNotifier<int> _sourceRefresh = ValueNotifier(0);
 
+  /// Vị trí tab "Đang xem" — chỗ treo chấm đỏ báo có tập mới.
+  static const int _watchingTab = 1;
+
   @override
   void initState() {
     super.initState();
     // `onSourceChanged` là callback (không phải Listenable) — nối một lần ở đây.
     widget.api.onSourceChanged = _onSourceChanged;
+    // Kho "Đang xem" bị ghi từ nhiều phía (xem phim, trộn sao lưu, lượt soát
+    // tập mới) — nghe thẳng kho thay vì đoán lúc nào cần vẽ lại chấm đỏ.
+    widget.prefs.localWatching.addListener(_onWatchingChanged);
+  }
+
+  void _onWatchingChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// Bọc icon tab "Đang xem" bằng chấm đỏ đếm số phim vừa ra tập mới. Các tab
+  /// khác trả về icon trần.
+  Widget _icon(int i, IconData icon) {
+    final count = i == _watchingTab ? widget.prefs.localWatching.freshCount : 0;
+    if (count <= 0) return Icon(icon);
+    return Badge.count(count: count, child: Icon(icon));
   }
 
   void _onSourceChanged() {
@@ -62,6 +80,7 @@ class _AppShellState extends State<AppShell> {
 
   @override
   void dispose() {
+    widget.prefs.localWatching.removeListener(_onWatchingChanged);
     _watchingRefresh.dispose();
     super.dispose();
   }
@@ -118,11 +137,11 @@ class _AppShellState extends State<AppShell> {
               groupAlignment: -0.85,
               leading: _BrandLogo(extended: extended),
               destinations: [
-                for (final d in _destinations)
+                for (var i = 0; i < _destinations.length; i++)
                   NavigationRailDestination(
-                    icon: Icon(d.icon),
-                    selectedIcon: Icon(d.active),
-                    label: Text(d.label),
+                    icon: _icon(i, _destinations[i].icon),
+                    selectedIcon: _icon(i, _destinations[i].active),
+                    label: Text(_destinations[i].label),
                   ),
               ],
             ),
@@ -140,11 +159,11 @@ class _AppShellState extends State<AppShell> {
         selectedIndex: _index,
         onDestinationSelected: _select,
         destinations: [
-          for (final d in _destinations)
+          for (var i = 0; i < _destinations.length; i++)
             NavigationDestination(
-              icon: Icon(d.icon),
-              selectedIcon: Icon(d.active),
-              label: d.label,
+              icon: _icon(i, _destinations[i].icon),
+              selectedIcon: _icon(i, _destinations[i].active),
+              label: _destinations[i].label,
             ),
         ],
       ),

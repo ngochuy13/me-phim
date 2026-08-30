@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../models/movie.dart';
 import '../models/watch.dart';
 import '../services/movie_api.dart';
+import '../services/new_episodes.dart';
 import '../services/prefs.dart';
 import '../theme/glass_card.dart';
 import '../theme/tokens.dart';
@@ -54,17 +55,59 @@ class _WatchingPageState extends State<WatchingPage> {
   List<Watch> _items = const [];
   WatchSort _sort = WatchSort.recent;
 
+  /// Lượt soát tập mới — chạy ngầm sau khi danh sách đã hiện.
+  late final NewEpisodeChecker _checker = NewEpisodeChecker(
+    store: widget.prefs.localWatching,
+    probe: _probeEpisodes,
+  );
+
+  /// Facade mượn theo nguồn cho lượt soát, dùng lại giữa các phim cùng nguồn và
+  /// thả ra khi rời màn — dựng một facade cho mỗi phim là dựng 20 client HTTP
+  /// cho một lượt.
+  final Map<String, MovieApi> _probeApis = {};
+
   @override
   void initState() {
     super.initState();
     _reload();
     widget.refreshTrigger.addListener(_reload);
+    _checkNewEpisodes();
   }
 
   @override
   void dispose() {
+    for (final api in _probeApis.values) {
+      if (api != widget.api) api.dispose();
+    }
     widget.refreshTrigger.removeListener(_reload);
     super.dispose();
+  }
+
+  /// Đi hỏi các nguồn xem phim nào ra thêm tập, rồi nạp lại danh sách để huy
+  /// hiệu "N tập mới" hiện lên.
+  ///
+  /// Chạy ngầm và nuốt lỗi: không soát được thì màn hình vẫn y nguyên, người
+  /// dùng không mất gì. Bộ soát tự siết TTL nên gọi thoải mái mỗi lần mở tab.
+  Future<void> _checkNewEpisodes() async {
+    final fresh = await _checker.run();
+    // Danh sách đang hiện là bản chụp lúc nạp — số tập mới nằm trong kho, phải
+    // đọc lại mới thấy.
+    if (fresh > 0 && mounted) _reload();
+  }
+
+  /// Hỏi số tập đã ra của một phim. Nuốt lỗi thành `0` = không biết: một nguồn
+  /// chết không được phép làm hỏng cả lượt soát.
+  Future<int> _probeEpisodes(String sourceId, String movieId) async {
+    final source = widget.api.sourceById(sourceId);
+    if (source == null) return 0; // nguồn lạ (file sao lưu từ bản khác)
+    final api = _probeApis.putIfAbsent(
+      sourceId,
+      () => sourceId == widget.api.source.id
+          ? widget.api
+          : MovieApi(source: source),
+    );
+    final movie = await api.fetchMovieDetail(movieId);
+    return movie.episodeCurrent;
   }
 
   void _reload() {
@@ -289,6 +332,7 @@ class _WatchingPageState extends State<WatchingPage> {
   String _sourceLabel(String id) => widget.api.sourceById(id)?.label ?? id;
 
   void _openDetail(Watch w) {
+    _markSeen(w);
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) =>
@@ -299,6 +343,7 @@ class _WatchingPageState extends State<WatchingPage> {
 
   /// Nút "Xem tiếp" mở thẳng player ở đúng tập đang dở.
   void _continue(Watch w) {
+    _markSeen(w);
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => PlayerPage(
@@ -309,6 +354,14 @@ class _WatchingPageState extends State<WatchingPage> {
         ),
       ),
     );
+  }
+
+  /// Mở phim ra là đã nhìn thấy chỗ mới — tắt huy hiệu ngay, không đợi xem
+  /// xong tập. Huy hiệu đỏ mãi sau khi đã xem thì lần sau không ai tin nó.
+  Future<void> _markSeen(Watch w) async {
+    if (w.freshEpisodes <= 0) return;
+    await widget.prefs.localWatching.markSeen(w.source, w.movie.id);
+    if (mounted) _reload();
   }
 }
 
@@ -382,6 +435,10 @@ class _WatchRow extends StatelessWidget {
                           height: 1.25,
                         ),
                       ),
+                      if (watch.freshEpisodes > 0) ...[
+                        const SizedBox(height: 4),
+                        _FreshPill(count: watch.freshEpisodes),
+                      ],
                       const SizedBox(height: 3),
                       Text(
                         _subtitle(movie, narrow),
@@ -447,6 +504,9 @@ class _WatchRow extends StatelessWidget {
     final parts = <String>[
       movie.title,
       if (movie.yearLabel.isNotEmpty) movie.yearLabel,
+      // Huy hiệu là thứ vô hình với trình đọc màn hình nếu không nói ra — hàng
+      // này đã `excludeSemantics` nên phải gộp vào chính câu mô tả.
+      if (watch.freshEpisodes > 0) '${watch.freshEpisodes} tập mới',
       watch.episodeLabel,
       if (percent > 0) 'đã xem $percent phần trăm',
       if (showSource) 'nguồn ${SourceRegistry.byId(watch.source).label}',
@@ -574,6 +634,32 @@ class _Trailing extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// Viên "N tập mới" — thứ duy nhất trong hàng dùng màu nền đặc, vì nó là lý do
+/// người dùng mở lại tab này.
+class _FreshPill extends StatelessWidget {
+  final int count;
+  const _FreshPill({required this.count});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.primary,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        '$count tập mới',
+        style: theme.textTheme.labelSmall?.copyWith(
+          color: theme.colorScheme.onPrimary,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
     );
   }
 }

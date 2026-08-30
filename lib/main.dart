@@ -4,6 +4,7 @@ import 'package:media_kit/media_kit.dart';
 import 'pages/app_shell.dart';
 import 'services/movie_api.dart';
 import 'services/prefs.dart';
+import 'services/sync/sync_service.dart';
 import 'theme/app_theme.dart';
 
 /// Điểm vào app. Nạp [Prefs] (nguồn đang chọn, bộ lọc, tiến độ xem) trước rồi
@@ -15,13 +16,50 @@ Future<void> main() async {
   MediaKit.ensureInitialized();
   final prefs = await Prefs.load();
   final api = MovieApi(source: prefs.source);
+  SyncService.instance.configure(prefs: prefs);
   runApp(MePhimApp(prefs: prefs, api: api));
 }
 
-class MePhimApp extends StatelessWidget {
+class MePhimApp extends StatefulWidget {
   final Prefs prefs;
   final MovieApi api;
   const MePhimApp({super.key, required this.prefs, required this.api});
+
+  @override
+  State<MePhimApp> createState() => _MePhimAppState();
+}
+
+class _MePhimAppState extends State<MePhimApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    // Một lượt lúc mở app: đây là lúc dễ lệch nhất (máy khác xem trong khi máy
+    // này đang tắt). Chạy nền, hỏng thì thôi — bấm "Đồng bộ ngay" trong tab
+    // "Đang xem" sẽ báo lỗi tử tế.
+    _pull();
+  }
+
+  /// App quay lại foreground -> kéo về xem máy khác đã xem tới đâu.
+  ///
+  /// Đây là nửa còn thiếu của đồng bộ: nửa "đẩy" đã có hẹn giờ sau mỗi lần ghi
+  /// tiến độ, nhưng lúc đó máy này đang là máy đang xem. Cái người dùng thực sự
+  /// thấy là mở app lên và phim đã ở đúng tập/phút vừa xem dở trên máy kia.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _pull();
+  }
+
+  void _pull() {
+    if (!SyncService.instance.enabled) return;
+    SyncService.instance.syncNow().catchError((_) => SyncResult.nothing);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +68,7 @@ class MePhimApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
-      home: AppShell(api: api, prefs: prefs),
+      home: AppShell(api: widget.api, prefs: widget.prefs),
     );
   }
 }

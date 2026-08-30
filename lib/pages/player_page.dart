@@ -10,6 +10,7 @@ import '../models/watch.dart';
 import '../services/app_log.dart';
 import '../services/movie_api.dart';
 import '../services/prefs.dart';
+import '../services/sync/sync_service.dart';
 import '../theme/tokens.dart';
 import '../widgets/playback_settings_sheet.dart';
 import '../widgets/skeleton.dart';
@@ -268,6 +269,9 @@ class _PlayerPageState extends State<PlayerPage> {
         source: widget.api.source.id,
       ),
     );
+    // Hẹn đẩy lên chứ không đẩy ngay: hàm này chạy đều đặn suốt lúc phát
+    // ([_saveInterval]), đẩy từng lần là đốt sạch hạn mức ghi mỗi ngày.
+    SyncService.instance.schedule();
   }
 
   @override

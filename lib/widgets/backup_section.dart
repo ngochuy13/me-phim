@@ -10,6 +10,7 @@ import '../services/backup.dart';
 import '../services/prefs.dart';
 import '../theme/glass_card.dart';
 import '../theme/tokens.dart';
+import 'sync_section.dart';
 
 /// Khối "Sao lưu & Đồng bộ": xuất dữ liệu xem ra một file JSON rồi nhập lại ở
 /// máy khác. Không cần máy chủ — file tự bưng qua Zalo/Drive/USB.
@@ -70,6 +71,11 @@ class BackupSection extends StatelessWidget {
                 color: theme.colorScheme.outline,
               ),
             ),
+            // Cùng một khối vì cùng một câu hỏi của người dùng ("làm sao có
+            // lại danh sách ở máy khác?") — file là cách thủ công, mã đồng bộ
+            // là cách tự động.
+            const Divider(height: AppSpace.section),
+            SyncSection(onChanged: onChanged),
           ],
         ),
       ),

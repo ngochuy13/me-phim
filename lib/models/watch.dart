@@ -22,6 +22,17 @@ class Watch {
   /// lớp tầng trên điền khi lưu.
   final String source;
 
+  /// Số tập đã ra **lúc người dùng xem lần gần nhất** — cái mốc để biết sau đó
+  /// nguồn ra thêm bao nhiêu tập.
+  ///
+  /// `0` nghĩa là chưa có mốc (mục cũ từ bản trước, hoặc chưa hỏi được nguồn
+  /// lần nào). Không mốc thì không bao giờ báo "tập mới": báo bừa một lần là
+  /// lần sau không ai tin cái huy hiệu nữa.
+  final int seenEpisodes;
+
+  /// Lần gần nhất đi hỏi nguồn xem phim ra thêm tập chưa — `null` là chưa hỏi.
+  final DateTime? checkedAt;
+
   const Watch({
     required this.movie,
     required this.season,
@@ -30,7 +41,16 @@ class Watch {
     this.durationMs = 0,
     this.updatedAt,
     this.source = '',
+    this.seenEpisodes = 0,
+    this.checkedAt,
   });
+
+  /// Số tập vừa ra thêm kể từ lần xem gần nhất — `0` khi chưa có mốc.
+  int get freshEpisodes {
+    if (seenEpisodes <= 0) return 0;
+    final now = movie.episodeCurrent;
+    return now <= seenEpisodes ? 0 : now - seenEpisodes;
+  }
 
   /// Tiến độ 0..1 cho thanh progress (chia 0-an toàn).
   double get progress =>
@@ -54,6 +74,8 @@ class Watch {
     int? positionMs,
     int? durationMs,
     DateTime? updatedAt,
+    int? seenEpisodes,
+    DateTime? checkedAt,
   }) => Watch(
     movie: movie ?? this.movie,
     season: season,
@@ -62,6 +84,8 @@ class Watch {
     durationMs: durationMs ?? this.durationMs,
     updatedAt: updatedAt ?? this.updatedAt,
     source: source,
+    seenEpisodes: seenEpisodes ?? this.seenEpisodes,
+    checkedAt: checkedAt ?? this.checkedAt,
   );
 
   Map<String, dynamic> toStore() => {
@@ -72,6 +96,8 @@ class Watch {
     'durationMs': durationMs,
     'updatedAt': updatedAt?.toIso8601String(),
     'source': source,
+    'seenEpisodes': seenEpisodes,
+    'checkedAt': checkedAt?.toIso8601String(),
   };
 
   factory Watch.fromStore(Map<String, dynamic> m) => Watch(
@@ -84,5 +110,7 @@ class Watch {
     durationMs: (m['durationMs'] as num?)?.toInt() ?? 0,
     updatedAt: DateTime.tryParse(m['updatedAt']?.toString() ?? ''),
     source: m['source']?.toString() ?? '',
+    seenEpisodes: (m['seenEpisodes'] as num?)?.toInt() ?? 0,
+    checkedAt: DateTime.tryParse(m['checkedAt']?.toString() ?? ''),
   );
 }
