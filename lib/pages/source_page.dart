@@ -18,7 +18,10 @@ class SourcePage extends StatefulWidget {
 }
 
 class _SourcePageState extends State<SourcePage> {
-  late Set<String> _hidden = widget.prefs.hiddenSources;
+  /// Đọc thẳng từ [Prefs] mỗi lần dựng, không giữ bản chép: một lượt nhập file
+  /// sao lưu có thể đổi danh sách này trong lúc màn Nguồn vẫn đang sống trong
+  /// tab, bản chép sẽ ở lại với dữ liệu cũ.
+  Set<String> get _hidden => widget.prefs.hiddenSources;
 
   /// Mở nhóm đã giấu ra xem — chỉ trong phiên này, không lưu.
   bool _showHidden = false;
@@ -31,7 +34,7 @@ class _SourcePageState extends State<SourcePage> {
   Future<void> _setHidden(MovieSource s, bool hidden) async {
     final changed = await widget.prefs.setSourceHidden(s.id, hidden);
     if (!changed || !mounted) return;
-    setState(() => _hidden = widget.prefs.hiddenSources);
+    setState(() {});
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(

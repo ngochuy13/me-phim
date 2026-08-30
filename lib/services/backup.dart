@@ -130,9 +130,19 @@ class BackupService {
     }
 
     var settingsRestored = false;
-    if (restoreSettings && data['settings'] is Map) {
-      await _prefs.restoreSettings(JsonMap.from(data['settings'] as Map));
+    var hiddenSources = 0;
+    final rawSettings = data['settings'];
+    if (restoreSettings && rawSettings is Map) {
+      await _prefs.restoreSettings(JsonMap.from(rawSettings));
       settingsRestored = true;
+    } else if (rawSettings is Map) {
+      // Nguồn đã giấu đi theo file kể cả khi **không** lấy tuỳ chọn: nguồn chết
+      // là chết ở mọi máy, còn bộ lọc hay độ phát thì mỗi máy một khác. Trộn
+      // theo dấu thời gian từng nguồn nên bỏ giấu ở máy này không bị file cũ
+      // của máy kia giấu lại.
+      hiddenSources = await _prefs.mergeHiddenSources(
+        JsonMap.from(rawSettings),
+      );
     }
 
     return BackupReport(
@@ -140,6 +150,7 @@ class BackupService {
       episodes: episodes,
       skippedSources: skippedSources,
       settingsRestored: settingsRestored,
+      hiddenSources: hiddenSources,
     );
   }
 }
@@ -158,14 +169,19 @@ class BackupReport {
 
   final bool settingsRestored;
 
+  /// Số nguồn được giấu / hiện lại theo bản của máy kia.
+  final int hiddenSources;
+
   const BackupReport({
     required this.watching,
     required this.episodes,
     required this.skippedSources,
     required this.settingsRestored,
+    this.hiddenSources = 0,
   });
 
-  bool get isEmpty => watching == 0 && episodes == 0 && !settingsRestored;
+  bool get isEmpty =>
+      watching == 0 && episodes == 0 && !settingsRestored && hiddenSources == 0;
 
   /// Câu tóm tắt hiện lên snackbar sau khi nhập.
   String get summary {
@@ -176,6 +192,7 @@ class BackupReport {
       if (watching > 0) '$watching phim',
       if (episodes > 0) '$episodes tập',
       if (settingsRestored) 'cài đặt',
+      if (hiddenSources > 0) '$hiddenSources nguồn đã ẩn',
     ];
     final tail = skippedSources > 0
         ? ' (bỏ qua $skippedSources nguồn app không còn hỗ trợ)'

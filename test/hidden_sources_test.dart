@@ -4,8 +4,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:me_phim/pages/source_page.dart';
 import 'package:me_phim/services/movie_api.dart';
+import 'package:me_phim/services/backup.dart';
 import 'package:me_phim/services/prefs.dart';
-import 'package:me_phim/services/source/source_registry.dart';
 
 Future<Prefs> _prefs() async {
   SharedPreferences.setMockInitialValues({});
@@ -102,6 +102,95 @@ void main() {
         'hiddenSources': [ghost, '  ', ghost, ''],
       });
       expect(p.hiddenSources, {ghost});
+    });
+  });
+
+  /// Trộn theo dấu thời gian **từng nguồn** — chạy ở mọi lượt nhập file, kể cả
+  /// khi người dùng không tick "lấy cả tuỳ chọn".
+  group('đồng bộ nguồn đã giấu', () {
+    /// Gói sao lưu như máy kia xuất ra.
+    Map<String, dynamic> pack(
+      List<String> ids, [
+      Map<String, int> at = const {},
+    ]) => {
+      'app': 'me-phim',
+      'version': 1,
+      'settings': {'hiddenSources': ids, 'hiddenSourcesAt': at},
+    };
+
+    test('xuất file có kèm dấu thời gian', () async {
+      final p = await _prefs();
+      await p.setSourceHidden(ghost, true);
+      final at = p.exportSettings()['hiddenSourcesAt'] as Map<String, int>;
+      expect(at[ghost], greaterThan(0));
+    });
+
+    test('nhận nguồn máy kia đã giấu dù không lấy tuỳ chọn', () async {
+      // Nguồn chết là chết ở mọi máy — khác với bộ lọc hay độ phát.
+      final p = await _prefs();
+      final report = await BackupService(p).import(pack([ghost], {ghost: 100}));
+      expect(p.hiddenSources, {ghost});
+      expect(report.hiddenSources, 1);
+      expect(report.summary, contains('1 nguồn đã ẩn'));
+    });
+
+    test('hai máy giấu hai nguồn khác nhau thì giữ cả hai', () async {
+      final p = await _prefs();
+      await p.setSourceHidden(ghost, true);
+      await BackupService(p).import(pack(['nguon-khac'], {'nguon-khac': 100}));
+      expect(p.hiddenSources, {ghost, 'nguon-khac'});
+    });
+
+    test('vừa hiện lại ở máy này thì file cũ không giấu lại được', () async {
+      // Đây là chỗ "trộn kiểu hợp hai tập" hỏng: máy kia vẫn đang giấu nguồn đó
+      // nên lượt sau nó giấu lại, người dùng không bao giờ bỏ giấu được.
+      final p = await _prefs();
+      await p.setSourceHidden(ghost, true);
+      final hiddenAt = p.hiddenSourcesAt[ghost]!;
+      await p.setSourceHidden(ghost, false);
+
+      await BackupService(p).import(pack([ghost], {ghost: hiddenAt}));
+      expect(p.hiddenSources, isEmpty);
+    });
+
+    test('máy kia ra tay sau thì máy kia thắng', () async {
+      final p = await _prefs();
+      await p.setSourceHidden(ghost, true);
+      await p.setSourceHidden(ghost, false);
+      final later = p.hiddenSourcesAt[ghost]! + 1000;
+
+      await BackupService(p).import(pack([ghost], {ghost: later}));
+      expect(p.hiddenSources, {ghost});
+    });
+
+    test('file của bản app cũ vẫn giấu được thứ chưa đụng', () async {
+      final p = await _prefs();
+      await BackupService(p).import(pack([ghost]));
+      expect(p.hiddenSources, {ghost});
+    });
+
+    test('file của bản app cũ không lôi lại thứ vừa hiện lại', () async {
+      final p = await _prefs();
+      await p.setSourceHidden(ghost, true);
+      await p.setSourceHidden(ghost, false);
+      await BackupService(p).import(pack([ghost]));
+      expect(p.hiddenSources, isEmpty);
+    });
+
+    test('nhập lại đúng file đó thì không đổi gì thêm', () async {
+      final p = await _prefs();
+      final data = pack([ghost], {ghost: 100});
+      expect((await BackupService(p).import(data)).hiddenSources, 1);
+      expect((await BackupService(p).import(data)).hiddenSources, 0);
+      expect(p.hiddenSources, {ghost});
+    });
+
+    test('nhánh đè cũng đặt dấu cho lượt nhập sau', () async {
+      // Không có dấu thì lượt "đè" thua ngay lượt nhập kế: file của máy kia còn
+      // giữ dấu cũ và sẽ kéo nguyên trạng thái cũ trở lại.
+      final p = await _prefs();
+      await BackupService(p).import(pack([ghost]), restoreSettings: true);
+      expect(p.hiddenSourcesAt[ghost], greaterThan(0));
     });
   });
 
