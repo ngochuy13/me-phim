@@ -25,6 +25,7 @@ class Prefs {
   static const _kYear = 'filter_year';
   static const _kType = 'filter_type';
   static const _kPlaybackRate = 'playback_rate';
+  static const _kHiddenSources = 'hidden_sources';
 
   static Future<Prefs> load() async {
     final sp = await SharedPreferences.getInstance();
@@ -36,6 +37,32 @@ class Prefs {
   MovieSource get source => SourceRegistry.byId(_sp.getString(_kSource));
 
   Future<void> saveSource(MovieSource s) => _sp.setString(_kSource, s.id);
+
+  /// Id các nguồn người dùng đã giấu khỏi danh sách chọn nguồn.
+  Set<String> get hiddenSources =>
+      (_sp.getStringList(_kHiddenSources) ?? const []).toSet();
+
+  /// Giấu / hiện lại một nguồn. Không bao giờ giấu được nguồn **đang dùng**:
+  /// giấu nó xong là mất luôn đường đổi sang nguồn khác. Trả về `false` khi
+  /// không có gì đổi.
+  Future<bool> setSourceHidden(String id, bool hidden) async {
+    if (hidden && id == source.id) return false;
+    final next = hiddenSources;
+    if (hidden ? !next.add(id) : !next.remove(id)) return false;
+    await _sp.setStringList(_kHiddenSources, next.toList()..sort());
+    return true;
+  }
+
+  /// Các nguồn hiện ra ở màn chọn nguồn. Nguồn đang dùng luôn có mặt kể cả khi
+  /// nằm trong danh sách giấu — xảy ra thật khi phục hồi sao lưu của máy khác.
+  List<MovieSource> get visibleSources {
+    final hidden = hiddenSources;
+    final current = source;
+    return [
+      for (final s in SourceRegistry.all)
+        if (s.id == current.id || !hidden.contains(s.id)) s,
+    ];
+  }
 
   // ----- Bộ lọc màn Phim mới -----
 
@@ -103,6 +130,7 @@ class Prefs {
       'type': _sp.getInt(_kType),
     },
     'playbackRate': _sp.getDouble(_kPlaybackRate),
+    'hiddenSources': hiddenSources.toList()..sort(),
   };
 
   /// Đè tuỳ chọn từ file sao lưu. Đây là phần **đè** — máy khác có thể khác
@@ -111,6 +139,18 @@ class Prefs {
     final s = data['source'];
     if (s is String && SourceRegistry.byId(s).id == s) {
       await _sp.setString(_kSource, s);
+    }
+    // Khoá thiếu (file của bản app cũ) thì giữ nguyên danh sách đang có.
+    final hidden = data['hiddenSources'];
+    if (hidden is List) {
+      final ids =
+          hidden
+              .map((e) => e.toString().trim())
+              .where((e) => e.isNotEmpty)
+              .toSet()
+              .toList()
+            ..sort();
+      await _sp.setStringList(_kHiddenSources, ids);
     }
     final f = data['filter'];
     if (f is Map) {

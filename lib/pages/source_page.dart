@@ -18,9 +18,40 @@ class SourcePage extends StatefulWidget {
 }
 
 class _SourcePageState extends State<SourcePage> {
+  late Set<String> _hidden = widget.prefs.hiddenSources;
+
+  /// Mở nhóm đã giấu ra xem — chỉ trong phiên này, không lưu.
+  bool _showHidden = false;
+
+  /// Nguồn đang dùng không bao giờ tính là đã giấu: giấu nó xong là dòng đang
+  /// chọn biến mất và hết đường đổi sang nguồn khác.
+  bool _isHidden(MovieSource s) =>
+      s.id != widget.api.source.id && _hidden.contains(s.id);
+
+  Future<void> _setHidden(MovieSource s, bool hidden) async {
+    final changed = await widget.prefs.setSourceHidden(s.id, hidden);
+    if (!changed || !mounted) return;
+    setState(() => _hidden = widget.prefs.hiddenSources);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            hidden ? 'Đã ẩn ${s.label}.' : 'Đã hiện lại ${s.label}.',
+          ),
+          // Bấm nhầm nút mắt là chuyện thường — lối về phải nằm ngay đó.
+          action: SnackBarAction(
+            label: 'Hoàn tác',
+            onPressed: () => _setHidden(s, !hidden),
+          ),
+        ),
+      );
+  }
+
   @override
   Widget build(BuildContext context) {
     final sources = widget.api.sources;
+    final hiddenCount = sources.where(_isHidden).length;
     final gutter = Breakpoints.isWide(context)
         ? AppSpace.section
         : AppSpace.loose;
@@ -41,22 +72,84 @@ class _SourcePageState extends State<SourcePage> {
             ),
             children: [
               _hint(),
+              if (hiddenCount > 0) _hiddenBar(hiddenCount),
               for (final s in sources)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpace.normal),
-                  child: _SourceRow(
-                    source: s,
-                    selected: s.id == widget.api.source.id,
-                    healthy: healthy,
-                    onTap: () => _select(s.id),
+                if (_showHidden || !_isHidden(s))
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpace.normal),
+                    child: Opacity(
+                      // Nguồn đã giấu vẫn đọc được nhưng phải nhìn ra ngay là
+                      // khác nhóm.
+                      opacity: _isHidden(s) ? 0.6 : 1,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: _SourceRow(
+                              source: s,
+                              selected: s.id == widget.api.source.id,
+                              hidden: _isHidden(s),
+                              healthy: healthy,
+                              onTap: _isHidden(s) ? null : () => _select(s.id),
+                            ),
+                          ),
+                          // Nút mắt nằm NGOÀI thẻ: thẻ bọc trong `Semantics`
+                          // `excludeSemantics: true` nên nút đặt bên trong sẽ
+                          // mất hết nhãn với trình đọc màn hình.
+                          if (s.id != widget.api.source.id) ...[
+                            const SizedBox(width: AppSpace.tight),
+                            IconButton(
+                              tooltip: _isHidden(s)
+                                  ? 'Hiện lại nguồn này'
+                                  : 'Ẩn nguồn này khỏi danh sách',
+                              icon: Icon(
+                                _isHidden(s)
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                                size: 20,
+                              ),
+                              color: context.palette.textFaint,
+                              visualDensity: VisualDensity.compact,
+                              onPressed: () => _setHidden(s, !_isHidden(s)),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
                   ),
-                ),
             ],
           ),
         ),
       ),
     );
   }
+
+  /// Thanh nhắc còn nguồn đang giấu — không có nó thì nguồn giấu rồi coi như
+  /// mất hẳn, không còn chỗ nào hiện lại.
+  Widget _hiddenBar(int count) => Padding(
+    padding: const EdgeInsets.only(bottom: AppSpace.normal),
+    child: Row(
+      children: [
+        Icon(
+          Icons.visibility_off_outlined,
+          size: 18,
+          color: context.palette.textFaint,
+        ),
+        const SizedBox(width: AppSpace.tight),
+        Expanded(
+          child: Text(
+            'Đang ẩn $count nguồn',
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: context.palette.textFaint),
+          ),
+        ),
+        TextButton(
+          onPressed: () => setState(() => _showHidden = !_showHidden),
+          child: Text(_showHidden ? 'Thu lại' : 'Xem'),
+        ),
+      ],
+    ),
+  );
 
   Widget _hint() => Padding(
     padding: const EdgeInsets.only(bottom: AppSpace.normal),
@@ -89,15 +182,19 @@ class _SourceRow extends StatelessWidget {
   final MovieSource source;
   final bool selected;
 
+  /// Nguồn đã giấu: hiện mờ, không bấm được, host có tiền tố "Đã ẩn ·".
+  final bool hidden;
+
   /// Chỉ có nghĩa với nguồn **đang chọn** — các nguồn khác chưa gọi lần nào thì
   /// không có gì để nói về sức khoẻ của chúng.
   final bool healthy;
 
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   const _SourceRow({
     required this.source,
     required this.selected,
+    required this.hidden,
     required this.healthy,
     required this.onTap,
   });
@@ -114,6 +211,7 @@ class _SourceRow extends StatelessWidget {
       label: [
         source.label,
         source.description,
+        if (hidden) 'đã ẩn khỏi danh sách',
         if (live) 'đang dùng, kết nối tốt',
         if (down) 'đang dùng, nguồn đang lỗi',
       ].join(', '),
@@ -125,7 +223,9 @@ class _SourceRow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Icon(
-              live
+              hidden
+                  ? Icons.visibility_off_outlined
+                  : live
                   ? Icons.cloud_done_outlined
                   : down
                   ? Icons.cloud_off_outlined
@@ -176,7 +276,7 @@ class _SourceRow extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    source.host,
+                    hidden ? 'Đã ẩn · ${source.host}' : source.host,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.labelSmall?.copyWith(

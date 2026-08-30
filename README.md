@@ -19,6 +19,10 @@
   chỉ tiến không lùi, nhập qua nhập lại không mất chỗ đang xem.
 - **Đa nguồn (kiến trúc plugin)** — nguồn nào không hỗ trợ tính năng nào thì tắt
   cờ tương ứng trong `SourceCapabilities`, UI tự ẩn phần đó.
+- **Ẩn nguồn đã chết** — site đóng cửa hoặc đổi tên miền thì bấm nút mắt ở tab
+  Nguồn cho nó rời danh sách; thanh "Đang ẩn N nguồn" + **Xem** luôn còn đó để
+  hiện lại, và **không bao giờ ẩn được nguồn đang dùng** (ẩn xong là hết đường
+  đổi nguồn). Danh sách đã ẩn đi theo file sao lưu.
 - **Theme tối/sáng** theo hệ thiết kế Liquid Glass (xem `lib/theme/tokens.dart`).
 
 ## 📱 Giao diện & mobile
@@ -124,7 +128,7 @@ flutter build web      # Web
 ```bash
 dart format lib/ test/
 flutter analyze     # 0 issue
-flutter test        # 33 test
+flutter test        # 44 test
 ```
 
 Bao phủ phần **logic thuần** dễ hỏng âm thầm nhất:
@@ -135,6 +139,7 @@ Bao phủ phần **logic thuần** dễ hỏng âm thầm nhất:
 | `watch_progress_test.dart` | vị trí đúng theo (phim, mùa, tập), kẹp 0..1, trộn sao lưu chỉ tiến không lùi |
 | `responsive_test.dart` | số cột theo bề rộng, `ContentWidth` không ép hẹp trên điện thoại |
 | `widget_test.dart` | app dựng được, đủ 4 tab |
+| `hidden_sources_test.dart` | ẩn/hiện nguồn là vòng khép kín, không ẩn được nguồn đang dùng, luôn còn ít nhất một nguồn hiện ra, sao lưu mang danh sách đã ẩn sang máy khác (bỏ id rỗng/trùng) |
 
 ## 🛠 Công nghệ chính
 
