@@ -17,6 +17,13 @@
 - **Tìm kiếm** — gợi ý theo lịch sử, xoá **từng** từ khoá chứ không chỉ xoá sạch.
 - **Sao lưu & đồng bộ** — xuất/nhập tiến độ xem ra file JSON; nhập là **trộn**,
   chỉ tiến không lùi, nhập qua nhập lại không mất chỗ đang xem.
+- **Đồng bộ nhiều máy** — bật ở một máy để lấy **mã đồng bộ 20 ký tự**, gõ lại mã
+  đó ở máy khác là chung danh sách đang xem và chỗ xem dở. Không có backend
+  riêng: dữ liệu **mã hoá AES-256-GCM** bằng chính mã đó rồi mới nằm trên
+  Firestore — mất mã là không ai đọc được, kể cả chỗ lưu. Cài đặt riêng từng máy
+  (nguồn, bộ lọc) **không** bị máy kia đè.
+- **Chấm "N tập mới"** — phim bộ đang theo dõi ra tập mới thì hiện số ngay trên
+  thẻ; mở ra xem là mốc "đã thấy" nhảy lên, không báo lại.
 - **Đa nguồn (kiến trúc plugin)** — nguồn nào không hỗ trợ tính năng nào thì tắt
   cờ tương ứng trong `SourceCapabilities`, UI tự ẩn phần đó.
 - **Ẩn nguồn đã chết** — site đóng cửa hoặc đổi tên miền thì bấm nút mắt ở tab
@@ -132,7 +139,7 @@ flutter build web      # Web
 ```bash
 dart format lib/ test/
 flutter analyze     # 0 issue
-flutter test        # 53 test
+flutter test        # 103 test
 ```
 
 Bao phủ phần **logic thuần** dễ hỏng âm thầm nhất:
@@ -143,6 +150,7 @@ Bao phủ phần **logic thuần** dễ hỏng âm thầm nhất:
 | `watch_progress_test.dart` | vị trí đúng theo (phim, mùa, tập), kẹp 0..1, trộn sao lưu chỉ tiến không lùi |
 | `responsive_test.dart` | số cột theo bề rộng, `ContentWidth` không ép hẹp trên điện thoại |
 | `widget_test.dart` | app dựng được, đủ 4 tab |
+| `sync_test.dart` | mã đồng bộ (chuẩn hoá O/I/L, từ chối mã lạ, docId không lộ khoá, cùng mã ở app khác vẫn ra document khác), mã hoá (sai khoá không mở được, sửa một byte là phát hiện), và đồng bộ hai máy: máy xem xa hơn không bị dữ liệu cũ kéo lùi, gói bay lên mạng không lộ tên phim, token hết hạn thì tự làm mới, không có gì đổi thì không tốn lượt ghi |
 | `hidden_sources_test.dart` | ẩn/hiện nguồn là vòng khép kín, không ẩn được nguồn đang dùng, luôn còn ít nhất một nguồn hiện ra, sao lưu mang danh sách đã ẩn sang máy khác (bỏ id rỗng/trùng), và trộn theo dấu thời gian từng nguồn: hai máy giữ cả hai, bên ra tay sau thắng, file bản cũ không lôi lại thứ vừa hiện lại |
 
 ## 🛠 Công nghệ chính
@@ -154,6 +162,7 @@ Bao phủ phần **logic thuần** dễ hỏng âm thầm nhất:
 | Player | `media_kit` / `media_kit_video` (+ libs native), `chewie`/`video_player` |
 | Ảnh | `cached_network_image` |
 | Lưu trữ cục bộ | `shared_preferences` |
+| Đồng bộ | Firebase Auth ẩn danh + Firestore (REST), `crypto` / `encrypt` (AES-256-GCM) |
 | Mạng | `connectivity_plus` |
 
 ## 📄 Giấy phép
