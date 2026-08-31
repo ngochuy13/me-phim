@@ -33,6 +33,17 @@ class Watch {
   /// Lần gần nhất đi hỏi nguồn xem phim ra thêm tập chưa — `null` là chưa hỏi.
   final DateTime? checkedAt;
 
+  /// Phim đã bị giấu khỏi danh sách "Đang xem" hay chưa.
+  ///
+  /// Giấu chứ không xoá: vị trí phát dở vẫn còn nguyên, mở lại là xem tiếp
+  /// đúng chỗ. Xoá hẳn thì máy kia còn giữ bản cũ, vòng đồng bộ sau nó dựng
+  /// phim đó dậy — người dùng dọn mãi không sạch.
+  final bool hidden;
+
+  /// Lần cuối trạng thái [hidden] đổi (millis). Là dấu để trộn giữa các máy:
+  /// bên ra tay sau thắng. Ghi cả lượt *hiện lại* chứ không chỉ lượt giấu.
+  final int hiddenAt;
+
   const Watch({
     required this.movie,
     required this.season,
@@ -43,6 +54,8 @@ class Watch {
     this.source = '',
     this.seenEpisodes = 0,
     this.checkedAt,
+    this.hidden = false,
+    this.hiddenAt = 0,
   });
 
   /// Số tập vừa ra thêm kể từ lần xem gần nhất — `0` khi chưa có mốc.
@@ -76,6 +89,8 @@ class Watch {
     DateTime? updatedAt,
     int? seenEpisodes,
     DateTime? checkedAt,
+    bool? hidden,
+    int? hiddenAt,
   }) => Watch(
     movie: movie ?? this.movie,
     season: season,
@@ -86,6 +101,8 @@ class Watch {
     source: source,
     seenEpisodes: seenEpisodes ?? this.seenEpisodes,
     checkedAt: checkedAt ?? this.checkedAt,
+    hidden: hidden ?? this.hidden,
+    hiddenAt: hiddenAt ?? this.hiddenAt,
   );
 
   Map<String, dynamic> toStore() => {
@@ -98,6 +115,8 @@ class Watch {
     'source': source,
     'seenEpisodes': seenEpisodes,
     'checkedAt': checkedAt?.toIso8601String(),
+    'hidden': hidden,
+    'hiddenAt': hiddenAt,
   };
 
   factory Watch.fromStore(Map<String, dynamic> m) => Watch(
@@ -112,5 +131,7 @@ class Watch {
     source: m['source']?.toString() ?? '',
     seenEpisodes: (m['seenEpisodes'] as num?)?.toInt() ?? 0,
     checkedAt: DateTime.tryParse(m['checkedAt']?.toString() ?? ''),
+    hidden: m['hidden'] == true,
+    hiddenAt: (m['hiddenAt'] as num?)?.toInt() ?? 0,
   );
 }

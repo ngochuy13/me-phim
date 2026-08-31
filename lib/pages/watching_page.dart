@@ -31,7 +31,8 @@ enum WatchSort {
 /// (cục bộ, gom mọi nguồn). Dàn **hàng ngang** (poster trái, thông tin giữa,
 /// tập + tiến độ phải) — port đúng bố cục danh sách của app đọc truyện.
 ///
-/// Nhóm theo nguồn khi có >1 nguồn; swipe trái để xoá (kèm hoàn tác).
+/// Nhóm theo nguồn khi có >1 nguồn; vuốt trái để **ẩn** (kèm hoàn tác) — ẩn
+/// chứ không xoá, vị trí phát dở còn nguyên và nhóm "Đang ẩn" luôn mở lại được.
 class WatchingPage extends StatefulWidget {
   final MovieApi api;
   final Prefs prefs;
@@ -54,6 +55,9 @@ class WatchingPage extends StatefulWidget {
 class _WatchingPageState extends State<WatchingPage> {
   List<Watch> _items = const [];
   WatchSort _sort = WatchSort.recent;
+
+  /// Có đang mở nhóm "Đang ẩn" ra xem không.
+  bool _showHidden = false;
 
   /// Lượt soát tập mới — chạy ngầm sau khi danh sách đã hiện.
   late final NewEpisodeChecker _checker = NewEpisodeChecker(
@@ -154,24 +158,35 @@ class _WatchingPageState extends State<WatchingPage> {
     });
   }
 
-  Future<void> _remove(Watch w) async {
-    await widget.prefs.localWatching.remove(w.source, w.movie.id);
-    if (!mounted) return;
-    final restored = _items;
+  /// Giấu một phim khỏi danh sách, kèm snackbar hoàn tác.
+  ///
+  /// Giấu chứ không xoá: vị trí phát dở còn nguyên, đổi ý là xem tiếp đúng chỗ.
+  /// Xoá hẳn thì máy kia vẫn giữ bản cũ và dựng phim đó dậy ở vòng đồng bộ sau
+  /// — dọn mãi không sạch.
+  Future<void> _hide(Watch w) async {
+    // Dismissible đòi mục đã vuốt phải rời cây ngay, nên bỏ khỏi bản chụp
+    // trước rồi mới ghi kho.
     setState(() => _items = _items.where((e) => e != w).toList());
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Đã xoá "${w.movie.title}" khỏi danh sách.'),
-        action: SnackBarAction(
-          label: 'Hoàn tác',
-          onPressed: () async {
-            await widget.prefs.localWatching.record(w.source, watch: w);
-            if (!mounted) return;
-            setState(() => _items = restored);
-          },
+    await widget.prefs.localWatching.setHidden(w.source, w.movie.id, true);
+    if (!mounted) return;
+    _reload();
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('Đã ẩn "${w.movie.title}" khỏi danh sách.'),
+          action: SnackBarAction(
+            label: 'Hoàn tác',
+            onPressed: () => _restore(w),
+          ),
         ),
-      ),
-    );
+      );
+  }
+
+  /// Hiện lại một phim đã giấu.
+  Future<void> _restore(Watch w) async {
+    await widget.prefs.localWatching.setHidden(w.source, w.movie.id, false);
+    if (mounted) _reload();
   }
 
   /// Mở "Sao lưu & Đồng bộ" trong sheet thay vì ghim cố định trên đầu tab.
@@ -225,7 +240,9 @@ class _WatchingPageState extends State<WatchingPage> {
           ),
         ],
       ),
-      body: _items.isEmpty ? _empty() : _groupedList(),
+      body: _items.isEmpty && !(_showHidden && _hiddenCount > 0)
+          ? _empty()
+          : _groupedList(),
     );
   }
 
@@ -238,9 +255,19 @@ class _WatchingPageState extends State<WatchingPage> {
         height: 320,
         child: EmptyView(
           icon: Icons.play_circle_outline,
-          message: 'Chưa xem phim nào',
-          hint: 'Vào "Phim mới" chọn một bộ và bắt đầu xem nhé.',
-          action: widget.onEmptyAction == null
+          message: _hiddenCount > 0
+              ? 'Danh sách trống — $_hiddenCount phim đang ẩn'
+              : 'Chưa xem phim nào',
+          hint: _hiddenCount > 0
+              ? null
+              : 'Vào "Phim mới" chọn một bộ và bắt đầu xem nhé.',
+          action: _hiddenCount > 0
+              ? FilledButton.tonalIcon(
+                  onPressed: () => setState(() => _showHidden = true),
+                  icon: const Icon(Icons.visibility_outlined),
+                  label: const Text('Xem phim đã ẩn'),
+                )
+              : widget.onEmptyAction == null
               ? null
               : FilledButton(
                   onPressed: widget.onEmptyAction,
@@ -284,6 +311,7 @@ class _WatchingPageState extends State<WatchingPage> {
         padding: EdgeInsets.fromLTRB(gutter, 0, gutter, AppSpace.section),
         children: [
           if (_items.length > 1) _sortBar(gutter),
+          if (_hiddenCount > 0) _hiddenBar(_hiddenCount),
           for (final key in ordered) ...[
             if (moreThanOne)
               SectionHeader(
@@ -294,7 +322,19 @@ class _WatchingPageState extends State<WatchingPage> {
               _WatchRow(
                 watch: w,
                 showSource: !moreThanOne,
-                onRemove: () => _remove(w),
+                onHide: () => _hide(w),
+                onDetail: () => _openDetail(w),
+                onContinue: () => _continue(w),
+              ),
+          ],
+          if (_showHidden) ...[
+            SectionHeader(title: 'Đã ẩn', trailingText: '$_hiddenCount phim'),
+            for (final w in widget.prefs.localWatching.hiddenList())
+              _WatchRow(
+                watch: w,
+                showSource: !moreThanOne,
+                hidden: true,
+                onHide: () => _restore(w),
                 onDetail: () => _openDetail(w),
                 onContinue: () => _continue(w),
               ),
@@ -327,6 +367,41 @@ class _WatchingPageState extends State<WatchingPage> {
       ),
     ),
   );
+
+  /// Số phim đang giấu — đọc thẳng từ kho, không giữ bản chụp: `_items` đã lọc
+  /// sạch phim ẩn nên không đếm được từ đó.
+  int get _hiddenCount => widget.prefs.localWatching.hiddenCount;
+
+  /// Thanh "Đang ẩn N phim" — lối vào duy nhất để lấy lại đồ đã giấu, nên nó
+  /// phải nằm ngay trên danh sách chứ không nấp trong menu cài đặt.
+  Widget _hiddenBar(int count) {
+    final palette = context.palette;
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpace.normal),
+      child: Row(
+        children: [
+          Icon(
+            Icons.visibility_off_outlined,
+            size: 16,
+            color: palette.textFaint,
+          ),
+          const SizedBox(width: AppSpace.tight + 2),
+          Expanded(
+            child: Text(
+              'Đang ẩn $count phim',
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: palette.textSecondary),
+            ),
+          ),
+          TextButton(
+            onPressed: () => setState(() => _showHidden = !_showHidden),
+            child: Text(_showHidden ? 'Thu lại' : 'Xem'),
+          ),
+        ],
+      ),
+    );
+  }
 
   /// Nhãn nguồn cho tiêu đề nhóm — nguồn lạ dùng chính id.
   String _sourceLabel(String id) => widget.api.sourceById(id)?.label ?? id;
@@ -366,12 +441,18 @@ class _WatchingPageState extends State<WatchingPage> {
 }
 
 /// Một hàng phim trong "Đang xem": poster trái, thông tin giữa, tập + tiến độ
-/// phải. Swipe trái để xoá. Bấm nút phát để xem tiếp (mở thẳng player).
+/// phải. Vuốt trái để ẩn. Bấm nút phát để xem tiếp (mở thẳng player).
 class _WatchRow extends StatelessWidget {
   final Watch watch;
-  final VoidCallback onRemove;
+
+  /// Vuốt trái để ẩn — hoặc, ở nhóm "Đã ẩn", bấm nút mắt để hiện lại.
+  final VoidCallback onHide;
   final VoidCallback onDetail;
   final VoidCallback onContinue;
+
+  /// Hàng thuộc nhóm "Đã ẩn": mờ đi, không vuốt được nữa (vuốt tiếp thì ẩn cái
+  /// đã ẩn — vô nghĩa), đổi nút phải thành nút hiện lại.
+  final bool hidden;
 
   /// Hiện tên nguồn trong hàng. Khi danh sách đã chia nhóm theo nguồn thì tắt
   /// đi — nhắc lại "KKPhim" ở từng hàng dưới đúng cái tiêu đề "KKPhim" là rác.
@@ -379,10 +460,11 @@ class _WatchRow extends StatelessWidget {
 
   const _WatchRow({
     required this.watch,
-    required this.onRemove,
+    required this.onHide,
     required this.onDetail,
     required this.onContinue,
     this.showSource = true,
+    this.hidden = false,
   });
 
   @override
@@ -401,69 +483,78 @@ class _WatchRow extends StatelessWidget {
       excludeSemantics: true,
       child: Dismissible(
         key: ValueKey('${watch.source}:${movie.id}'),
-        direction: DismissDirection.endToStart,
-        onDismissed: (_) => onRemove(),
+        direction: hidden ? DismissDirection.none : DismissDirection.endToStart,
+        onDismissed: (_) => onHide(),
         background: _dismissBackground(theme, scheme),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppSpace.tight),
-          child: GlassCard(
-            onTap: onDetail,
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Poster phim (dọc 2:3). Shadow của card bên ngoài, đừng thêm
-                // riêng ở đây để mỗi hàng chỉ một lớp shadow khi cuộn dài.
-                MovieCover(
-                  url: movie.poster,
-                  width: 66,
-                  height: 99,
-                  radius: 8,
-                  placeholderIconSize: 22,
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        movie.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          height: 1.25,
+        child: Opacity(
+          opacity: hidden ? 0.6 : 1,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpace.tight),
+            child: GlassCard(
+              onTap: onDetail,
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Poster phim (dọc 2:3). Shadow của card bên ngoài, đừng thêm
+                  // riêng ở đây để mỗi hàng chỉ một lớp shadow khi cuộn dài.
+                  MovieCover(
+                    url: movie.poster,
+                    width: 66,
+                    height: 99,
+                    radius: 8,
+                    placeholderIconSize: 22,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          movie.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            height: 1.25,
+                          ),
                         ),
-                      ),
-                      if (watch.freshEpisodes > 0) ...[
-                        const SizedBox(height: 4),
-                        _FreshPill(count: watch.freshEpisodes),
+                        if (watch.freshEpisodes > 0) ...[
+                          const SizedBox(height: 4),
+                          _FreshPill(count: watch.freshEpisodes),
+                        ],
+                        const SizedBox(height: 3),
+                        Text(
+                          _subtitle(movie, narrow),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: context.palette.textFaint,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        _ProgressRow(watch: watch),
                       ],
-                      const SizedBox(height: 3),
-                      Text(
-                        _subtitle(movie, narrow),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: context.palette.textFaint,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      _ProgressRow(watch: watch),
-                    ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                if (narrow)
-                  _ContinueButton(scheme: scheme, onContinue: onContinue)
-                else
-                  _Trailing(
-                    watch: watch,
-                    scheme: scheme,
-                    showSource: showSource,
-                    onContinue: onContinue,
-                  ),
-              ],
+                  const SizedBox(width: 8),
+                  if (hidden)
+                    IconButton(
+                      tooltip: 'Hiện lại',
+                      icon: const Icon(Icons.visibility_outlined),
+                      onPressed: onHide,
+                    )
+                  else if (narrow)
+                    _ContinueButton(scheme: scheme, onContinue: onContinue)
+                  else
+                    _Trailing(
+                      watch: watch,
+                      scheme: scheme,
+                      showSource: showSource,
+                      onContinue: onContinue,
+                    ),
+                ],
+              ),
             ),
           ),
         ),
@@ -471,8 +562,8 @@ class _WatchRow extends StatelessWidget {
     );
   }
 
-  /// Nền lộ ra khi vuốt — có **chữ** chứ không mỗi icon thùng rác: người vuốt
-  /// nửa chừng cần biết chắc mình đang xoá chứ không phải lưu trữ.
+  /// Nền lộ ra khi vuốt — có **chữ** chứ không mỗi icon: người vuốt nửa chừng
+  /// cần biết chắc mình đang ẩn chứ không phải xoá mất tiến độ.
   Widget _dismissBackground(ThemeData theme, ColorScheme scheme) => Container(
     margin: const EdgeInsets.symmetric(vertical: AppSpace.tight),
     decoration: BoxDecoration(
@@ -484,10 +575,10 @@ class _WatchRow extends StatelessWidget {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(Icons.delete_outline, color: scheme.onErrorContainer),
+        Icon(Icons.visibility_off_outlined, color: scheme.onErrorContainer),
         const SizedBox(width: AppSpace.tight),
         Text(
-          'Xoá',
+          'Ẩn',
           style: theme.textTheme.labelLarge?.copyWith(
             color: scheme.onErrorContainer,
           ),

@@ -30,12 +30,36 @@ class LocalWatchingStore extends ChangeNotifier {
   /// khung hình, không thể giải mã 200 mục JSON mỗi lần.
   int? _freshCount;
 
+  /// Đếm sẵn số phim đang giấu — cùng lý do với [_freshCount]: thanh "Đang ẩn
+  /// N phim" nằm trong `build` của tab Đang xem.
+  int? _hiddenCount;
+
   /// Số phim có tập mới chưa xem — con số trên chấm đỏ tab "Đang xem".
+  ///
+  /// Không tính phim đang giấu: giấu rồi mà chấm đỏ vẫn nhấp nháy vì nó thì mở
+  /// tab ra chẳng thấy gì, đúng kiểu chấm đỏ nói dối.
   int get freshCount =>
       _freshCount ??= all().where((w) => w.freshEpisodes > 0).length;
 
+  /// Số phim đang bị giấu khỏi danh sách.
+  int get hiddenCount =>
+      _hiddenCount ??= _raw().where((m) => m['hidden'] == true).length;
+
   /// Toàn bộ mục xem của **mọi nguồn**, mới nhất trước.
-  List<Watch> all() => _raw().map(Watch.fromStore).toList();
+  ///
+  /// Bỏ phim đang giấu, trừ khi [includeHidden]. Lọc ngay ở kho chứ không để
+  /// từng màn tự lọc: kho này là nguồn sự thật cho cả tab "Đang xem", chấm đỏ
+  /// lẫn lượt soát tập mới — sót một chỗ là chỗ đó lộ lại phim đã giấu.
+  List<Watch> all({bool includeHidden = false}) => [
+    for (final m in _raw())
+      if (includeHidden || m['hidden'] != true) Watch.fromStore(m),
+  ];
+
+  /// Riêng các phim đang giấu, mới nhất trước — cho nhóm "Đang ẩn N phim".
+  List<Watch> hiddenList() => [
+    for (final m in _raw())
+      if (m['hidden'] == true) Watch.fromStore(m),
+  ];
 
   /// Ghi nhận đang xem một tập: đưa phim lên đầu, cập nhật tập + ảnh + thời điểm,
   /// cắt bớt mục cũ nếu vượt hạn mức. Giữ [position]/[duration] ở đây để render
@@ -54,11 +78,18 @@ class LocalWatchingStore extends ChangeNotifier {
         ? watch.movie.episodeCurrent
         : (slot < 0 ? 0 : Json.integer(items[slot]['seenEpisodes']));
     final checked = slot < 0 ? null : items[slot]['checkedAt'];
+    // Xem lại một phim đã giấu là tự nó hiện lại: đang xem mà danh sách "Đang
+    // xem" không có nó thì lần mở app sau người dùng mất dấu. Dấu vẫn phải
+    // tiến, không thì máy kia giấu lại ở vòng đồng bộ sau.
+    final wasHidden = slot >= 0 && items[slot]['hidden'] == true;
+    final hiddenAt = slot < 0 ? 0 : Json.integer(items[slot]['hiddenAt']);
     if (slot >= 0) items.removeAt(slot);
     items.insert(0, {
       ...watch.toStore(),
       'seenEpisodes': seen,
       'checkedAt': checked,
+      'hidden': false,
+      'hiddenAt': wasHidden ? _nextStamp(hiddenAt) : hiddenAt,
     });
     if (items.length > _maxEntries) {
       items.removeRange(_maxEntries, items.length);
@@ -85,6 +116,9 @@ class LocalWatchingStore extends ChangeNotifier {
     final out = <Watch>[];
     for (final m in _raw()) {
       if (out.length >= limit) break;
+      // Phim đã giấu thì không đi hỏi: tốn request cho một dòng không hiện ra,
+      // mà huy hiệu tập mới của nó cũng không ai thấy.
+      if (m['hidden'] == true) continue;
       final w = Watch.fromStore(m);
       if (w.movie.id.isEmpty || w.source.isEmpty) continue;
       // Phim lẻ không bao giờ ra thêm tập — hỏi lại là phí một request.
@@ -155,14 +189,41 @@ class LocalWatchingStore extends ChangeNotifier {
     await _save(items);
   }
 
-  /// Xoá một mục — dùng khi người dùng swipe bỏ khỏi "Đang xem".
-  Future<void> remove(String sourceId, String movieId) async {
-    AppLog.instance.warn('Đang xem', 'Xoá khỏi danh sách: $movieId');
-    final items = _raw()
-      ..removeWhere(
-        (m) => m['source'] == sourceId && m['movie']?['id'] == movieId,
-      );
+  /// Giấu / hiện lại một phim trong danh sách "Đang xem".
+  ///
+  /// Thay cho xoá hẳn: xoá chỉ dọn được kho của **máy này**, còn máy kia vẫn
+  /// giữ bản cũ và dựng phim đó dậy ở vòng đồng bộ sau. Giấu thì mang theo dấu
+  /// thời gian nên nó nằm yên trên mọi máy — mà vị trí phát dở cũng còn nguyên,
+  /// đổi ý là xem tiếp đúng chỗ.
+  ///
+  /// Trả về `false` khi không có gì đổi (phim không có trong kho, hoặc đã ở
+  /// đúng trạng thái đó).
+  Future<bool> setHidden(String sourceId, String movieId, bool hidden) async {
+    final items = _raw();
+    final slot = items.indexWhere(
+      (m) => m['source'] == sourceId && m['movie']?['id'] == movieId,
+    );
+    if (slot < 0) return false;
+    final m = items[slot];
+    if ((m['hidden'] == true) == hidden) return false;
+    m['hidden'] = hidden;
+    m['hiddenAt'] = _nextStamp(Json.integer(m['hiddenAt']));
+    AppLog.instance.info(
+      'Đang xem',
+      '${hidden ? 'Ẩn' : 'Hiện lại'} khỏi danh sách: $movieId',
+    );
     await _save(items);
+    return true;
+  }
+
+  /// Dấu mới cho một lượt đổi trạng thái giấu — **luôn tiến**.
+  ///
+  /// Bấm ẩn rồi bấm hiện lại trong cùng một mili-giây (hoặc đồng hồ máy chạy
+  /// lùi) mà hai dấu bằng nhau thì luật hoà "giấu thắng" sẽ nuốt mất lượt hiện
+  /// lại.
+  static int _nextStamp(int previous) {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    return now > previous ? now : previous + 1;
   }
 
   // ----- Xuất / nhập (sao lưu) -----
@@ -201,11 +262,35 @@ class LocalWatchingStore extends ChangeNotifier {
       } else {
         // Mục đã có: chỉ ghi đè khi file xem *gần hơn* — hòn đá là `changed` để
         // báo cáo nhập không lầm tưởng "không có gì mới" khi chỉ đẩy tiến độ.
+        //
+        // **Hai trục độc lập:** tiến độ xem đi theo `updatedAt`, cờ giấu đi
+        // theo `hiddenAt`. Máy A xem thêm ba tập còn máy B giấu phim đó thì kết
+        // quả phải là *cả hai* — gộp chung một dấu thì lượt nào tới sau cũng
+        // xoá việc của lượt kia. Hoà dấu giấu (file của bản app cũ, chưa có
+        // dấu) thì *giấu* thắng: bên kia đã cố ý dọn danh sách, máy này chỉ là
+        // chưa nghe tin.
         final ownT = Json.date(own[found]['updatedAt']);
         final inT = Json.date(raw['updatedAt']);
-        if (inT != null &&
-            inT.isAfter(ownT ?? DateTime.fromMillisecondsSinceEpoch(0))) {
-          own[found] = {...raw, 'source': source};
+        final takeIn =
+            inT != null &&
+            inT.isAfter(ownT ?? DateTime.fromMillisecondsSinceEpoch(0));
+        final ownHiddenAt = Json.integer(own[found]['hiddenAt']);
+        final inHiddenAt = Json.integer(raw['hiddenAt']);
+        final ownHidden = own[found]['hidden'] == true;
+        final inHidden = raw['hidden'] == true;
+        final hidden = inHiddenAt > ownHiddenAt
+            ? inHidden
+            : inHiddenAt < ownHiddenAt
+            ? ownHidden
+            : ownHidden || inHidden;
+        final hiddenAt = inHiddenAt > ownHiddenAt ? inHiddenAt : ownHiddenAt;
+        if (takeIn || hidden != ownHidden || hiddenAt != ownHiddenAt) {
+          own[found] = {
+            ...(takeIn ? raw : own[found]),
+            'source': source,
+            'hidden': hidden,
+            'hiddenAt': hiddenAt,
+          };
           changed++;
         }
       }
@@ -230,6 +315,7 @@ class LocalWatchingStore extends ChangeNotifier {
   Future<void> _save(List<Map<String, dynamic>> items) async {
     await _sp.setString(_kKey, jsonEncode(items));
     _freshCount = null;
+    _hiddenCount = null;
     notifyListeners();
   }
 

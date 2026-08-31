@@ -14,6 +14,11 @@
   độ và chất lượng.
 - **Xem tiếp** — thanh "tiếp tục xem" ghim sẵn, tiến độ lưu cục bộ, mở lại là
   seek đúng chỗ đã dừng.
+- **Ẩn phim khỏi "Đang xem"** — xem thử một tập rồi bỏ thì vuốt trái cho nó
+  rời danh sách — **ẩn chứ không xoá**, vị trí phát dở còn nguyên, xem lại là
+  tự hiện ra. Thanh "Đang ẩn N phim" + **Xem** luôn còn đó để lấy lại,
+  snackbar có **Hoàn tác**, phim đã ẩn không tính vào chấm đỏ "tập mới" và
+  cũng không tốn lượt dò. Trạng thái ẩn **đồng bộ giữa các máy** theo dấu thời gian riêng của nó, tách khỏi dấu tiến độ: máy A xem thêm còn máy B giấu thì giữ **cả hai** việc, và bỏ ẩn ở máy này không bị gói cũ của máy kia ẩn lại.
 - **Tìm kiếm** — gợi ý theo lịch sử, xoá **từng** từ khoá chứ không chỉ xoá sạch.
 - **Sao lưu & đồng bộ** — xuất/nhập tiến độ xem ra file JSON; nhập là **trộn**,
   chỉ tiến không lùi, nhập qua nhập lại không mất chỗ đang xem.
@@ -139,7 +144,7 @@ flutter build web      # Web
 ```bash
 dart format lib/ test/
 flutter analyze     # 0 issue
-flutter test        # 103 test
+flutter test        # 111 test
 ```
 
 Bao phủ phần **logic thuần** dễ hỏng âm thầm nhất:
@@ -152,6 +157,7 @@ Bao phủ phần **logic thuần** dễ hỏng âm thầm nhất:
 | `widget_test.dart` | app dựng được, đủ 4 tab |
 | `sync_test.dart` | mã đồng bộ (chuẩn hoá O/I/L, từ chối mã lạ, docId không lộ khoá, cùng mã ở app khác vẫn ra document khác), mã hoá (sai khoá không mở được, sửa một byte là phát hiện), và đồng bộ hai máy: máy xem xa hơn không bị dữ liệu cũ kéo lùi, gói bay lên mạng không lộ tên phim, token hết hạn thì tự làm mới, không có gì đổi thì không tốn lượt ghi |
 | `hidden_sources_test.dart` | ẩn/hiện nguồn là vòng khép kín, không ẩn được nguồn đang dùng, luôn còn ít nhất một nguồn hiện ra, sao lưu mang danh sách đã ẩn sang máy khác (bỏ id rỗng/trùng), và trộn theo dấu thời gian từng nguồn: hai máy giữ cả hai, bên ra tay sau thắng, file bản cũ không lôi lại thứ vừa hiện lại |
+| `hidden_watching_test.dart` | ẩn phim khỏi "Đang xem": tiến độ còn nguyên, hiện lại được, chấm đỏ và lượt dò bỏ qua phim đã ẩn, xem lại là tự hiện, và trộn hai trục độc lập (máy kia ẩn thì ẩn theo nhưng tiến độ vẫn tiến, gói cũ không ẩn lại thứ vừa hiện) |
 
 ## 🛠 Công nghệ chính
 
