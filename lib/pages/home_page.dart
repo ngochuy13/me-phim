@@ -41,6 +41,7 @@ class _HomePageState extends State<HomePage> {
 
   MovieFilter _filter = MovieFilter();
   List<Category> _categories = const [];
+  List<Category> _countries = const [];
 
   bool _loading = true; // bản nạp đầu
   Object? _error; // lỗi của bản nạp đầu (lỗi tải thêm nằm trong `_list`)
@@ -122,7 +123,9 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  /// Nạp danh sách thể loại cho thanh lọc (thanh ẩn đi nếu tải lỗi).
+  /// Nạp danh sách thể loại + quốc gia cho thanh lọc (thanh ẩn nếu tải lỗi).
+  /// Quốc gia tách riêng vì nó chạy chậm hơn và lỗi của nó không được làm hỏng
+  /// lưới; lỗi mạng thì ẩn — lưới vẫn chạy.
   Future<void> _loadFacets() async {
     try {
       if (widget.api.can.categoryFilter) {
@@ -131,6 +134,14 @@ class _HomePageState extends State<HomePage> {
       }
     } catch (_) {
       // Thanh lọc ẩn đi khi không tải được là chấp nhận được; lưới vẫn chạy.
+    }
+    try {
+      if (widget.api.can.countryFilter) {
+        final c = await widget.api.fetchCountries();
+        if (mounted) setState(() => _countries = c);
+      }
+    } catch (_) {
+      // Ẩn control quốc gia khi không tải được là chấp nhận được.
     }
   }
 
@@ -390,6 +401,98 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
+  /// Pill mở chọn quốc gia — hiện tên nước đang lọc (mặc định "Quốc gia").
+  Widget _countryPill() => PillChoice(
+    label: _filter.country.id.isEmpty ? 'Quốc gia' : _filter.country.name,
+    selected: _filter.country.id.isNotEmpty,
+    icon: Icons.public_rounded,
+    showChevron: true,
+    onTap: _pickCountry,
+  );
+
+  /// Chọn quốc gia từ danh sách động của nguồn (bottom sheet), tương tự thể loại.
+  void _pickCountry() {
+    showModalBottomSheet<Category>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheet) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * 0.75,
+          ),
+          child: ListView(
+            children: [
+              ListTile(
+                title: const Text('Tất cả quốc gia'),
+                selected: _filter.country.id.isEmpty,
+                onTap: () => Navigator.of(sheet).pop(kAllCountries),
+              ),
+              for (final c in _countries)
+                ListTile(
+                  title: Text(c.name),
+                  selected: c.id == _filter.country.id,
+                  onTap: () => Navigator.of(sheet).pop(c),
+                ),
+            ],
+          ),
+        ),
+      ),
+    ).then((sel) {
+      if (sel == null) return;
+      _applyFilter(
+        _filter.copyWith(
+          country: sel.id == _filter.country.id ? kAllCountries : sel,
+        ),
+      );
+    });
+  }
+
+  /// Pill mở chọn năm sản xuất — hiện năm đang lọc (mặc định "Năm").
+  Widget _yearPill() => PillChoice(
+    label: _filter.year == 0 ? 'Năm' : 'Năm ${_filter.year}',
+    selected: _filter.year != 0,
+    icon: Icons.calendar_month_rounded,
+    showChevron: true,
+    onTap: _pickYear,
+  );
+
+  /// Chọn năm sản xuất từ dải năm (hiện tại..vài thập kỷ trước) — bottom sheet,
+  /// không phải dropdown để nhất quán với thể loại/quốc gia.
+  void _pickYear() {
+    final currentYear = DateTime.now().year;
+    showModalBottomSheet<int>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheet) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * 0.6,
+          ),
+          child: ListView(
+            children: [
+              ListTile(
+                title: const Text('Tất cả năm'),
+                selected: _filter.year == 0,
+                onTap: () => Navigator.of(sheet).pop(0),
+              ),
+              for (var y = currentYear; y >= currentYear - 30; y--)
+                ListTile(
+                  title: Text('Năm $y'),
+                  selected: _filter.year == y,
+                  onTap: () => Navigator.of(sheet).pop(y),
+                ),
+            ],
+          ),
+        ),
+      ),
+    ).then((y) {
+      if (y == null) return;
+      _applyFilter(_filter.copyWith(year: _filter.year == y ? 0 : y));
+    });
+  }
+
   // ----- Dựng màn -----
 
   double _gutter(BuildContext context) =>
@@ -439,7 +542,52 @@ class _HomePageState extends State<HomePage> {
             ),
         ],
       ),
-      body: SafeArea(top: false, child: _body()),
+      body: SafeArea(
+        top: false,
+        // Nguồn đang lỗi thì đặt một banner trên mọi trạng thái (lưới / rỗng /
+        // lỗi) để người dùng biết tại sao không thấy phim mới — không phải chỉ
+        // hiện trong tab Nguồn.
+        child: ValueListenableBuilder<bool>(
+          valueListenable: widget.api.sourceHealthy,
+          builder: (context, healthy, _) => Column(
+            children: [
+              if (!healthy) _sourceDownBanner(),
+              Expanded(child: _body()),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Cảnh báo nguồn đang lỗi — nguồn ảnh hưởng lưới chính nên phải nhìn ra ngay
+  /// trên Home, chứ không phải chôn trong tab Nguồn.
+  Widget _sourceDownBanner() {
+    final p = context.palette;
+    return Material(
+      // Fill trong suốt pha từ token `warn` — không gõ hex mới.
+      color: p.warn.withValues(alpha: 0.14),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpace.loose,
+          vertical: 10,
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.cloud_off_outlined, size: 18, color: p.warn),
+            const SizedBox(width: AppSpace.tight),
+            Expanded(
+              child: Text(
+                'Nguồn "${widget.api.source.label}" đang gặp lỗi — phim mới có thể chưa tải được.',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: p.warn,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -537,6 +685,8 @@ class _HomePageState extends State<HomePage> {
           if (can.sorts.length > 1) ..._sortPills(),
           if (can.typeFilter) ..._typePills(),
           if (can.categoryFilter && _categories.isNotEmpty) ..._genrePills(),
+          if (can.countryFilter && _countries.isNotEmpty) _countryPill(),
+          if (can.yearFilter) _yearPill(),
         ],
       ),
     );

@@ -3,18 +3,24 @@ import 'package:flutter/material.dart';
 /// Tốc độ phát có thể chọn — đủ cho chuyển cảnh nhanh với xem 1.5x/2x.
 const List<double> kPlaybackRates = [0.5, 0.75, 1.0, 1.25, 1.5, 2.0];
 
-/// Sheet cài phát: chọn tốc độ phát. Nhận [value] + [onChanged] để parent giữ
-/// state và áp vào player (media_kit `setRate`) + lưu qua Prefs.
+/// Sheet cài phát: chọn tốc độ phát + tuỳ chọn tự phát tập sau. Nhận [rate] +
+/// [onRateChanged] và [autoplayNext] + [onAutoplayChanged] để parent giữ state,
+/// áp vào player (media_kit `setRate`) và lưu qua Prefs.
 ///
-/// Nếu nguồn mở rộng sau này (chất lượng, phụ đề…) thì thêm mục vào bottom sheet
+/// Nguồn mở rộng sau này (chất lượng, phụ đề…) thì thêm mục vào bottom sheet
 /// này — tách riêng để player_page không phình thêm state.
 class PlaybackSettingsSheet extends StatelessWidget {
   final double value;
   final ValueChanged<double> onChanged;
+  final bool autoplayNext;
+  final ValueChanged<bool> onAutoplayChanged;
+
   const PlaybackSettingsSheet({
     super.key,
     required this.value,
     required this.onChanged,
+    required this.autoplayNext,
+    required this.onAutoplayChanged,
   });
 
   @override
@@ -49,6 +55,17 @@ class PlaybackSettingsSheet extends StatelessWidget {
                     visualDensity: VisualDensity.compact,
                   ),
               ],
+            ),
+            const SizedBox(height: 8),
+            const Divider(height: 1),
+            // Tự phát tập sau — mặc định tắt vì không muốn máy tự nhảy tập khi
+            // đang xem cùng người khác; bật thì hết tập sẽ phát liền tập kế.
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Tự phát tập sau'),
+              subtitle: const Text('Hết tập sẽ tự mở tập tiếp theo'),
+              value: autoplayNext,
+              onChanged: onAutoplayChanged,
             ),
           ],
         ),

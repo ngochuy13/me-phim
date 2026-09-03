@@ -28,6 +28,7 @@ class Prefs {
   static const _kYear = 'filter_year';
   static const _kType = 'filter_type';
   static const _kPlaybackRate = 'playback_rate';
+  static const _kAutoplayNext = 'autoplay_next';
   static const _kHiddenSources = 'hidden_sources';
   static const _kHiddenSourcesAt = 'hidden_sources_at';
 
@@ -202,6 +203,14 @@ class Prefs {
   double get playbackRate => _sp.getDouble(_kPlaybackRate) ?? 1.0;
   Future<void> savePlaybackRate(double rate) =>
       _sp.setDouble(_kPlaybackRate, rate);
+
+  // ----- Tự phát tập sau -----
+
+  /// Sau khi hết một tập, có tự động mở tập tiếp theo không. Mặc định tắt —
+  /// đang xem cùng người khác mà máy tự nhảy tập là mất kiểm soát; bật thì đổi
+  /// [onCompleted] từ snackbar mời sang phát liền.
+  bool get autoplayNext => _sp.getBool(_kAutoplayNext) ?? false;
+  Future<void> saveAutoplayNext(bool value) => _sp.setBool(_kAutoplayNext, value);
 
   // ----- Lịch sử tìm kiếm -----
 

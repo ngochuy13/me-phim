@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
@@ -12,6 +13,7 @@ import '../services/movie_api.dart';
 import '../services/prefs.dart';
 import '../services/sync/sync_service.dart';
 import '../theme/tokens.dart';
+import '../widgets/episode_list_sheet.dart';
 import '../widgets/playback_settings_sheet.dart';
 import '../widgets/skeleton.dart';
 import '../widgets/status_views.dart';
@@ -50,7 +52,8 @@ class PlayerPage extends StatefulWidget {
   State<PlayerPage> createState() => _PlayerPageState();
 }
 
-class _PlayerPageState extends State<PlayerPage> {
+class _PlayerPageState extends State<PlayerPage>
+    with WidgetsBindingObserver {
   final Player _player = Player();
   VideoController? _videoController;
   bool _loading = true;
@@ -71,6 +74,7 @@ class _PlayerPageState extends State<PlayerPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _load();
   }
 
@@ -149,27 +153,61 @@ class _PlayerPageState extends State<PlayerPage> {
     await widget.prefs.savePlaybackRate(rate);
   }
 
-  /// Mở sheet cài phát (chọn tốc độ). Hơi đổi phát hành mà không re-open player.
+  /// Mở sheet cài phát (tốc độ + tự phát tập sau). Hơi đổi phát hành mà không
+  /// re-open player.
   void _openSettings() {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      builder: (_) =>
-          PlaybackSettingsSheet(value: _rate, onChanged: _onRateChanged),
+      builder: (_) => PlaybackSettingsSheet(
+        value: _rate,
+        onChanged: _onRateChanged,
+        autoplayNext: _autoplayNext,
+        onAutoplayChanged: _onAutoplayChanged,
+      ),
     );
+  }
+
+  /// Tự phát tập sau — đọc từ Prefs lúc mở player, đổi được ngay trong sheet.
+  late bool _autoplayNext = widget.prefs.autoplayNext;
+
+  Future<void> _onAutoplayChanged(bool value) async {
+    setState(() => _autoplayNext = value);
+    await widget.prefs.saveAutoplayNext(value);
+  }
+
+  /// Mở danh sách tập ngay trong màn phát — nhảy bất kỳ tập nào mà không phải
+  /// thoát ra trang chi tiết (port `reader_chapter_list_sheet` của chu).
+  Future<void> _openEpisodeList() async {
+    if (widget.episodes.isEmpty) return;
+    final picked = await showEpisodeList(
+      context,
+      episodes: widget.episodes,
+      current: _episode,
+      progress: widget.prefs.watchProgress.movieProgress(
+        widget.api.source,
+        widget.movie.id,
+      ),
+    );
+    if (picked == null || !mounted) return;
+    if (_indexOfEpisode(picked) == _index) return; // bấm đúng tập đang phát
+    await _goTo(picked);
+  }
+
+  /// Vị trí của [ep] trong `widget.episodes`; -1 nếu không khớp.
+  int _indexOfEpisode(Episode ep) {
+    for (var i = 0; i < widget.episodes.length; i++) {
+      final e = widget.episodes[i];
+      if (e.season == ep.season && e.index == ep.index) return i;
+    }
+    return -1;
   }
 
   // ----- Chuyển tập -----
 
   /// Vị trí của tập đang phát trong [PlayerPage.episodes]; -1 nếu không có danh
   /// sách (mở thẳng từ tab "Đang xem" chẳng hạn).
-  int get _index {
-    for (var i = 0; i < widget.episodes.length; i++) {
-      final e = widget.episodes[i];
-      if (e.season == _episode.season && e.index == _episode.index) return i;
-    }
-    return -1;
-  }
+  int get _index => _indexOfEpisode(_episode);
 
   Episode? get _prevEpisode {
     final i = _index;
@@ -193,11 +231,16 @@ class _PlayerPageState extends State<PlayerPage> {
     await _load();
   }
 
-  /// Hết tập -> mời sang tập sau. **Không tự phát**: đang xem cùng người khác
-  /// mà máy tự nhảy tập là mất kiểm soát; một nút bấm là đủ nhanh.
+  /// Hết tập -> sang tập sau. Mặc định chỉ **mời** bằng snackbar (đang xem cùng
+  /// người khác mà máy tự nhảy tập là mất kiểm soát); bật "Tự phát tập sau"
+  /// trong sheet cài phát thì phát liền tập kế.
   void _onCompleted() {
     final next = _nextEpisode;
     if (next == null) return;
+    if (_autoplayNext) {
+      _goTo(next);
+      return;
+    }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('Xong ${_episode.label}.'),
@@ -274,8 +317,21 @@ class _PlayerPageState extends State<PlayerPage> {
     SyncService.instance.schedule();
   }
 
+  /// App bị thu nhỏ / chuyển nền giữa chừng: ghi nốt tiến độ ngay thay vì đợi
+  /// chu kỳ 5s — không mất vài giây cuối khi app bị treo/gỡ khỏi bộ nhớ trước
+  /// khi `dispose` chạy.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused) {
+      _saveProgress();
+    }
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _saveTimer?.cancel();
     if (_lastPosition.inMilliseconds > 3000) {
       _saveProgress(); // ghi lần cuối trước khi thoát
@@ -285,6 +341,30 @@ class _PlayerPageState extends State<PlayerPage> {
     _completedSub?.cancel();
     _player.dispose();
     super.dispose();
+  }
+
+  /// Phím điều hướng tập trên desktop. media_kit dành Space/`←`/`→`/`f` cho
+  /// phát/tua/toàn màn hình nên ta dùng `[`/`]` cho tập trước/sau và `l` cho mở
+  /// danh sách tập. Handle qua `Focus.onKeyEvent` vì hành động tuỳ state (tập
+  /// đầu không có nút trước, …) — `Shortcuts` tĩnh không diễn tả được.
+  KeyEventResult _onKeyEvent(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+    final next = _nextEpisode;
+    final prev = _prevEpisode;
+    if (key == LogicalKeyboardKey.bracketRight && next != null) {
+      _goTo(next);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.bracketLeft && prev != null) {
+      _goTo(prev);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.keyL && widget.episodes.length > 2) {
+      _openEpisodeList();
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
   }
 
   @override
@@ -311,6 +391,14 @@ class _PlayerPageState extends State<PlayerPage> {
               tooltip: 'Tập sau (${next.label})',
               icon: const Icon(Icons.skip_next_rounded),
             ),
+          // Danh sách tập đầy đủ — nhảy bất kỳ tập nào. Chỉ đáng hiện khi có vài
+          // tập trở lên; phim lẻ / vài tập thì nút trước-sau là đủ.
+          if (widget.episodes.length > 2)
+            IconButton(
+              onPressed: _openEpisodeList,
+              tooltip: 'Danh sách tập',
+              icon: const Icon(Icons.format_list_bulleted_rounded),
+            ),
           // Hiển thị tốc độ hiện tại làm nhãn cho nút mở sheet cài phát.
           Padding(
             padding: const EdgeInsets.only(right: 4),
@@ -325,7 +413,13 @@ class _PlayerPageState extends State<PlayerPage> {
           ),
         ],
       ),
-      body: _body(),
+      body: Focus(
+        // Để phím tắt tập bắt được ta cần focus — đặt lên khối body (không lên
+        // toàn Scaffold, tránh nuốt phím của AppBar/video controls).
+        autofocus: true,
+        onKeyEvent: _onKeyEvent,
+        child: _body(),
+      ),
     );
   }
 
