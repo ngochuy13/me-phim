@@ -89,10 +89,28 @@ print_expiry() {
 
 # --- Cài lên máy ---
 echo "📦 Cài lên iPhone…"
-if ! xcrun devicectl device install app --device "$DEVICE" "$APP_PATH" >/dev/null 2>&1; then
-  echo "❌ Cài thất bại. Kiểm tra máy đã mở khoá + tin tưởng máy tính này chưa." >&2
+INSTALL_LOG="$(mktemp)"
+if ! xcrun devicectl device install app --device "$DEVICE" "$APP_PATH" >"$INSTALL_LOG" 2>&1; then
+  # In LÝ DO THẬT máy báo về. Trước đây chỗ này nuốt stderr rồi đoán bừa
+  # "chưa mở khoá / chưa tin tưởng" — sai bệnh, tốn hàng giờ đi mò cáp.
+  echo "❌ Cài thất bại. Máy báo về:" >&2
+  grep -iE 'RecoverySuggestion|FailureReason|maximum number|cannot be installed' "$INSTALL_LOG" \
+    | sed 's/^ *//; s/^/   /' | head -3 >&2
+  case "$(cat "$INSTALL_LOG")" in
+    *"maximum number of installed apps"*)
+      echo "   → Tài khoản dev MIỄN PHÍ chỉ cho 3 app trên một máy." >&2
+      echo "     Xoá bớt một app dev trên iPhone rồi chạy lại." >&2 ;;
+    *"provisioning profile cannot be installed"*)
+      echo "   → iPhone chưa nằm trong provisioning profile. Đăng ký nó bằng:" >&2
+      echo "     cd ios && xcodebuild -workspace Runner.xcworkspace -scheme Runner \\" >&2
+      echo "       -destination 'id=<udid>' -allowProvisioningDeviceRegistration build" >&2 ;;
+    *"not paired"*|*"locked"*)
+      echo "   → Mở khoá màn hình rồi bấm Tin cậy máy tính này." >&2 ;;
+  esac
+  echo "   (log đầy đủ: $INSTALL_LOG)" >&2
   exit 1
 fi
+rm -f "$INSTALL_LOG"
 print_expiry
 
 # --- Mở app ---
