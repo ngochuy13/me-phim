@@ -5,7 +5,12 @@
 // 'flutter create' template.
 
 // The application's name. By default this is also the title of the Flutter window.
-PRODUCT_NAME = Mê Phim
+//
+// PHẢI thuần ASCII: tên này thành tên file thực thi trong Contents/MacOS, mà
+// codesign không ký nổi file có dấu -> "code object is not signed at all" rồi
+// BUILD FAILED. Tên hiển thị tiếng Việt nằm ở CFBundleName/CFBundleDisplayName
+// trong Info.plist, không đụng tới file trên đĩa.
+PRODUCT_NAME = MePhim
 
 // The application's bundle identifier
 PRODUCT_BUNDLE_IDENTIFIER = com.mephim.mePhim
