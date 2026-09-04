@@ -197,7 +197,8 @@ void main() {
   group('màn Nguồn', () {
     testWidgets('nguồn đang dùng không có nút ẩn', (tester) async {
       // Ẩn nốt nguồn đang dùng là tự nhốt mình: dòng đang chọn biến mất và
-      // không còn đường đổi sang nguồn khác.
+      // không còn đường đổi sang nguồn khác. Khi có TỪ 2 nguồn trở lên, các
+      // nguồn còn lại vẫn phải có nút ẩn — chỉ dòng đang dùng là không.
       final prefs = await _prefs();
       await prefs.saveSource(current);
       await tester.pumpWidget(
@@ -211,8 +212,21 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(current.label), findsOneWidget);
-      expect(find.byTooltip('Ẩn nguồn này khỏi danh sách'), findsNothing);
       expect(find.textContaining('Đang ẩn'), findsNothing);
+
+      // Đếm nút ẩn: chỉ những nguồn KHÔNG đang dùng mới có cái đó.
+      final hideButtons = find.byTooltip('Ẩn nguồn này khỏi danh sách');
+      expect(hideButtons, findsNWidgets(SourceRegistry.all.length - 1));
+      // Dòng đang dùng nằm đúng dòng đầu, không kèm nút ẩn.
+      final currentRow = tester.widget<Row>(
+        find
+            .ancestor(of: find.text(current.label), matching: find.byType(Row))
+            .first,
+      );
+      expect(
+        find.descendant(of: find.byWidget(currentRow), matching: hideButtons),
+        findsNothing,
+      );
     });
   });
 }

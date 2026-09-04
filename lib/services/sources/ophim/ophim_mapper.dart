@@ -28,9 +28,13 @@ class OphimMapper extends SourceMapper {
     final thumb = _prependHost(json['thumb_url']);
     final poster = _prependHost(json['poster_url']);
     final type = _typeToInt(json['type']);
+    // `id` = slug (không phải `_id`): app dùng `Movie.id` để gọi chi tiết/tập
+    // qua `phim/{id}`, mà endpoint đó chỉ nhận **slug** — `_id` hex là 404
+    // (đã probe). Slug là khoá bền, duy nhất nên làm khoá lưu tiến độ cũng an toàn.
+    final slug = Json.text(json['slug']);
     return Movie(
-      id: Json.text(json['_id']),
-      slug: Json.text(json['slug']),
+      id: slug,
+      slug: slug,
       title: Json.text(json['name']),
       originTitle: Json.text(json['origin_name']),
       poster: poster.isNotEmpty ? poster : thumb,

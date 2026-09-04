@@ -50,7 +50,9 @@ void main() {
 
       expect(movies, isNotEmpty);
       final first = movies.first;
-      expect(first.id, '1d583fdfa0d7e0f4d4923937d7407e10');
+      // id = slug — vì endpoint chi tiết/tập nhận slug, không nhận _id hex.
+      expect(first.id, 'tang-phong');
+      expect(first.slug, 'tang-phong');
       expect(first.title, 'Tàng Phong');
       expect(first.slug, 'tang-phong');
       expect(
@@ -90,7 +92,7 @@ void main() {
       final backend = _staticBackend(detail);
 
       final movie = await backend.fetchMovieDetail('tang-phong');
-      expect(movie.id, '1d583fdfa0d7e0f4d4923937d7407e10');
+      expect(movie.id, 'tang-phong');
       expect(movie.title, 'Tàng Phong');
       expect(movie.originTitle, 'Cang Feng');
       expect(movie.episodeTotal, 23);
