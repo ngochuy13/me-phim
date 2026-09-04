@@ -34,3 +34,6 @@
 
 ## 2026-09-04 (ophim in-app)
 - **ophim** — tích hợp vào app (`inApp: true`). `lib/services/sources/ophim/` (backend + mapper), đăng ký vào `SourceRegistry.all` (giữ `fallback = mamphim`). Probe thật: danh sách `data.items`, chi tiết `data.item`, ép `episodes` mang sẵn `link_m3u8`. Filter theo phân đoạn đường dẫn (mỗi lần 1 tiêu chí). `flutter analyze` 0, test pass.
+
+## 2026-09-04 (omdb — nguồn mới)
+- **omdb** — implement backend metadata thuần (search + detail IMDb 200, free key 1000 req/ngày). `inApp: true`. Không có stream/tập nên tắt hết cờ `streams`/`hasSeries`/filter — UI chi tiết ẩn play bar + danh sách tập, chỉ hiện thông tin.

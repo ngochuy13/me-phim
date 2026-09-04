@@ -8,6 +8,11 @@ import '../api_types.dart';
 ///
 /// Mặc định là "làm được", vì đa số nguồn có đủ; nguồn thiếu gì thì tắt cờ đó.
 class SourceCapabilities {
+  /// Có link phát được không. Mặc định `true` vì đa số nguồn phim phát được —
+  /// nguồn **metadata thuần** (OMDb) tắt để UI ẩn play bar/danh sách tập, tránh
+  /// hiện nút phát chết.
+  final bool streams;
+
   /// Tìm phim theo từ khoá.
   final bool search;
 
@@ -36,6 +41,7 @@ class SourceCapabilities {
   final bool subtitleVi;
 
   const SourceCapabilities({
+    this.streams = true,
     this.search = true,
     this.hasSeries = true,
     this.categoryFilter = true,

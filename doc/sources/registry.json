@@ -98,7 +98,7 @@
     "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "latencyMs": 0,
-    "inApp": false,
+    "inApp": true,
     "notes": "Metadata IMDb (search + detail 200). Không có stream; bổ sung metadata phim lẻ nước ngoài không trùng mamphim."
   },
   {

@@ -76,7 +76,8 @@ class _DetailPageState extends State<DetailPage> {
     _scroll.addListener(_onScroll);
     _readProgress();
     _loadDetail();
-    _loadMoreEpisodes();
+    // Nguồn metadata (không phát được) không có tập để tải.
+    if (_canStream) _loadMoreEpisodes();
   }
 
   @override
@@ -174,6 +175,9 @@ class _DetailPageState extends State<DetailPage> {
   /// tiến độ vừa cập nhật (SharedPreferences cập nhật cache bộ nhớ đồng bộ khi
   /// `setString` nên đọc ngay sau pop là thấy giá trị mới).
   void _pushPlayer(Episode ep, {bool restart = false}) {
+    // Phòng hờ: mọi lối vào play bar/tập đều đã gât theo `streams`, nhưng nếu
+    // vô tình ai đó gọi thì không push vào player của nguồn metadata.
+    if (!_canStream) return;
     Navigator.of(context)
         .push(
           MaterialPageRoute(
@@ -262,10 +266,13 @@ class _DetailPageState extends State<DetailPage> {
                 onTap: _openMovie,
               ),
             ),
-            SliverToBoxAdapter(child: _episodesHeader()),
-            SliverToBoxAdapter(child: _episodeToolbar()),
-            _buildEpisodeSliver(),
-            const SliverToBoxAdapter(child: SizedBox(height: 8)),
+            // Nguồn không phát được thì không có danh sách tập — chỉ thông tin.
+            if (_canStream) ...[
+              SliverToBoxAdapter(child: _episodesHeader()),
+              SliverToBoxAdapter(child: _episodeToolbar()),
+              _buildEpisodeSliver(),
+              const SliverToBoxAdapter(child: SizedBox(height: 8)),
+            ],
           ],
         ),
       ),
@@ -322,25 +329,38 @@ class _DetailPageState extends State<DetailPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _episodesHeader(),
-        _episodeToolbar(),
-        Expanded(
-          child: CustomScrollView(
-            controller: _scroll,
-            slivers: [
-              _buildEpisodeSliver(),
-              // Dải phim liên quan nằm cuối danh sách tập, cuộn chung.
-              SliverToBoxAdapter(
-                child: RelatedMovies(
-                  key: ValueKey('related:${_movie.id}'),
-                  api: widget.api,
-                  movie: _movie,
-                  onTap: _openMovie,
+        // Nguồn không phát được thì không có danh sách tập — chỉ phim liên quan.
+        if (_canStream) ...[
+          _episodesHeader(),
+          _episodeToolbar(),
+          Expanded(
+            child: CustomScrollView(
+              controller: _scroll,
+              slivers: [
+                _buildEpisodeSliver(),
+                // Dải phim liên quan nằm cuối danh sách tập, cuộn chung.
+                SliverToBoxAdapter(
+                  child: RelatedMovies(
+                    key: ValueKey('related:${_movie.id}'),
+                    api: widget.api,
+                    movie: _movie,
+                    onTap: _openMovie,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
+        ] else
+          Expanded(
+            child: SingleChildScrollView(
+              child: RelatedMovies(
+                key: ValueKey('related:${_movie.id}'),
+                api: widget.api,
+                movie: _movie,
+                onTap: _openMovie,
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -522,7 +542,12 @@ class _DetailPageState extends State<DetailPage> {
 
   // ----- Bar phát (narrow: ghim đáy; wide: đáy cột trái) -----
 
+  /// Nguồn metadata thuần (OMDb) không phát được — tắt hẳn play bar + không tải
+  /// danh sách tập vô ích, chỉ hiện thông tin phim.
+  bool get _canStream => widget.api.can.streams;
+
   Widget? _playBar() {
+    if (!_canStream) return null;
     // Nút phát dựng ngay khi có chỗ phát — không chờ episodes về để tránh
     // pop-in dời layout. Đang tải thì giữ nguyên chiều cao 1 nút bằng skeleton.
     final noEpisodes = _episodes.isEmpty && !_loadingEpisodes;
@@ -538,6 +563,7 @@ class _DetailPageState extends State<DetailPage> {
   }
 
   Widget _widePlayBar() {
+    if (!_canStream) return const SizedBox.shrink();
     final noEpisodes = _episodes.isEmpty && !_loadingEpisodes;
     if (noEpisodes && _movie.episodeCurrent == 0) {
       return _movie.hasSeries ? const SizedBox.shrink() : _playBarContent();
