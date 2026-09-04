@@ -43,6 +43,18 @@ class Episode {
     streamUrl: url,
   );
 
+  /// Gắn tên server (nhóm phát) — OPhim bọc `server_data` trong khối có
+  /// `server_name`, `fetchEpisodes` gọi để tập hiện đúng server chọn.
+  Episode copyWithServer(String serverName) => Episode(
+    id: id,
+    movieId: movieId,
+    season: season,
+    index: index,
+    name: name,
+    serverName: serverName,
+    streamUrl: streamUrl,
+  );
+
   /// Gắn khoá phim (payload tập không có) và mùa (nếu mapper chưa biết) —
   /// `fetchEpisodes` gọi để tập mang đủ dữ liệu cho `resolveStream`.
   Episode withMovieId(String mid, {int season = 0}) => Episode(

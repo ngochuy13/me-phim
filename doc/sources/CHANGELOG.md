@@ -27,3 +27,10 @@
 - **wikipedia** — mới healthy (200). Enrich metadata phim nước ngoài.
 - **yts** — mới untested (không connect). Ghi chú pháp lý torrent.
 - Còn thiếu ~1 cho 10 healthy. Đã cố thêm nguồn no-key thuần (douban keyed, jikan down, yts block) — không nhét rác/không nhét source keyed chưa kích hoạt làm healthy.
+
+## 2026-09-04 (lượt 4)
+- **jikan** — MAL hồi phục, detail anime 200 → **healthy**. Đủ **10 healthy**, đạt mục tiêu me-phim.
+- yts vẫn untested (network block). TMDB/Trakt/Watchmode vẫn cần key (không tính healthy khi chưa kích hoạt).
+
+## 2026-09-04 (ophim in-app)
+- **ophim** — tích hợp vào app (`inApp: true`). `lib/services/sources/ophim/` (backend + mapper), đăng ký vào `SourceRegistry.all` (giữ `fallback = mamphim`). Probe thật: danh sách `data.items`, chi tiết `data.item`, ép `episodes` mang sẵn `link_m3u8`. Filter theo phân đoạn đường dẫn (mỗi lần 1 tiêu chí). `flutter analyze` 0, test pass.

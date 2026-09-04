@@ -91,7 +91,8 @@ class _EpisodeListSheetState extends State<_EpisodeListSheet> {
   bool _matchesQuery(Episode e) {
     final q = _query.trim().toLowerCase();
     if (q.isEmpty) return true;
-    return e.name.toLowerCase().contains(q) || e.label.toLowerCase().contains(q);
+    return e.name.toLowerCase().contains(q) ||
+        e.label.toLowerCase().contains(q);
   }
 
   @override
@@ -139,7 +140,8 @@ class _EpisodeListSheetState extends State<_EpisodeListSheet> {
                 itemCount: visible.length,
                 itemBuilder: (context, i) {
                   final e = visible[i];
-                  final cur = _currentIndex >= 0 &&
+                  final cur =
+                      _currentIndex >= 0 &&
                       (e.season, e.index) ==
                           (widget.current.season, widget.current.index);
                   return EpisodeListSheetRow(

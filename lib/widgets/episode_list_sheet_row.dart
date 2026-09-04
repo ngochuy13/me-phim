@@ -100,7 +100,9 @@ class EpisodeListSheetRow extends StatelessWidget {
                   ? const Color(0x14FFFFFF)
                   : const Color(0x0D000000)),
         borderRadius: BorderRadius.circular(10),
-        border: isCurrent ? Border.all(color: p.accentOnSurface, width: 1.5) : null,
+        border: isCurrent
+            ? Border.all(color: p.accentOnSurface, width: 1.5)
+            : null,
       ),
       child: Text(
         '${episode.index}',

@@ -52,8 +52,7 @@ class PlayerPage extends StatefulWidget {
   State<PlayerPage> createState() => _PlayerPageState();
 }
 
-class _PlayerPageState extends State<PlayerPage>
-    with WidgetsBindingObserver {
+class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   final Player _player = Player();
   VideoController? _videoController;
   bool _loading = true;

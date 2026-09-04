@@ -77,7 +77,7 @@
     "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "latencyMs": 0,
-    "inApp": false,
+    "inApp": true,
     "notes": "Family ophim/kkphim/nguonc/phimapi xài chung 1 backend (mirror nhau — cửa 2 tính 1 nguồn). Danh sách + detail + tập đều 200 qua phimapi.com. Nguồn phim VN thứ 2 sau mamphim."
   },
   {
@@ -200,11 +200,11 @@
       "subtitleVi": false
     },
     "legalNote": "free, không key, 3 req/s",
-    "status": "untested",
+    "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "latencyMs": 0,
     "inApp": false,
-    "notes": "504 (MAL upstream) lần test. Thử lại sau."
+    "notes": "MAL hồi phục — detail anime 200 (5.5KB JSON)."
   },
   {
     "id": "anilist",

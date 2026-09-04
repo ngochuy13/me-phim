@@ -18,7 +18,16 @@ class CalmPageTransitions extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) {
-    final curved = CurvedAnimation(parent: animation, curve: Curves.easeOut);
+    // Tôn trọng Reduce Motion (accessibility): rút gọn về fade rất ngắn thay
+    // vì slide — vẫn giữ trạng thái/chức năng, chỉ bỏ phần chuyển động thừa.
+    final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final curved = CurvedAnimation(parent: animation, curve: AppMotion.curve);
+    if (reduce) {
+      return FadeTransition(
+        opacity: CurvedAnimation(parent: animation, curve: Curves.easeIn),
+        child: child,
+      );
+    }
     final slide = Tween<Offset>(
       begin: const Offset(0.04, 0),
       end: Offset.zero,

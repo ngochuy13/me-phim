@@ -22,11 +22,7 @@ class SettingsPage extends StatelessWidget {
   /// lại, không thì màn hình vẫn là ảnh cũ.
   final VoidCallback onChanged;
 
-  const SettingsPage({
-    super.key,
-    required this.prefs,
-    required this.onChanged,
-  });
+  const SettingsPage({super.key, required this.prefs, required this.onChanged});
 
   @override
   Widget build(BuildContext context) {
@@ -50,9 +46,9 @@ class SettingsPage extends StatelessWidget {
                 ),
               ),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const LogPage()),
-              ),
+              onTap: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute<void>(builder: (_) => const LogPage())),
             ),
           ],
         ),

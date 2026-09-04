@@ -210,7 +210,8 @@ class Prefs {
   /// đang xem cùng người khác mà máy tự nhảy tập là mất kiểm soát; bật thì đổi
   /// [onCompleted] từ snackbar mời sang phát liền.
   bool get autoplayNext => _sp.getBool(_kAutoplayNext) ?? false;
-  Future<void> saveAutoplayNext(bool value) => _sp.setBool(_kAutoplayNext, value);
+  Future<void> saveAutoplayNext(bool value) =>
+      _sp.setBool(_kAutoplayNext, value);
 
   // ----- Lịch sử tìm kiếm -----
 

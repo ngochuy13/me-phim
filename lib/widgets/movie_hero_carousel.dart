@@ -47,8 +47,8 @@ class _MovieHeroCarouselState extends State<MovieHeroCarousel> {
     try {
       await _controller.animateToPage(
         next % widget.movies.length,
-        duration: const Duration(milliseconds: 450),
-        curve: Curves.easeOutCubic,
+        duration: AppMotion.page,
+        curve: AppMotion.enter,
       );
     } catch (_) {
       // Rời màn giữa animation — bỏ qua, timer đã được dispose ở dưới.
@@ -170,7 +170,7 @@ class _HeroDots extends StatelessWidget {
         children: [
           for (var i = 0; i < count; i++)
             AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
+              duration: AppMotion.swap,
               margin: const EdgeInsets.symmetric(horizontal: 3),
               width: i == index ? 18 : 6,
               height: 6,
