@@ -90,13 +90,10 @@ class OphimBackend extends MovieBackend with SourceHttp {
   static List<dynamic> _items(dynamic data) =>
       data is Map && data['items'] is List ? data['items'] : const [];
 
-  /// Tách path gốc danh sách + filter đường dẫn. Mỗi tiêu chí lọc OPhim chiếm
-  /// một phân đoạn riêng: `danh-sach/phim-moi` (mặc định), `phim-bo`/`phim-le`,
-  /// `the-loai/{slug}`, `quoc-gia/{slug}`, `nam/{year}`, `tim-kiem`…
-  ///
-  /// Không thể kết hợp hai tiêu chí trong một request (thử `the-loai/x/quoc-gia/y`
-  /// trả `status: false`) nên ưu tiên theo thứ tự: thể loại > quốc gia > năm >
-  /// loại phim. Trả về path base để thêm `sort_field` phía sau.
+  /// Tách path gốc + filter. Mỗi tiêu chí lọc chiếm một phân đoạn riêng
+  /// (`the-loai/{slug}`, `quoc-gia/{slug}`, `nam/{year}`, `phim-le`/`phim-bo`).
+  /// Không ghép được hai tiêu chí một request (`the-loai/x/quoc-gia/y` trả
+  /// `status: false`) nên ưu tiên: thể loại > quốc gia > năm > loại phim.
   String _listPath(MovieFilter filter) {
     if (filter.category.id.isNotEmpty) return 'the-loai/${filter.category.id}';
     if (filter.country.id.isNotEmpty) return 'quoc-gia/${filter.country.id}';

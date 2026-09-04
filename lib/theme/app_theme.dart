@@ -21,7 +21,7 @@ class CalmPageTransitions extends PageTransitionsBuilder {
     // Tôn trọng Reduce Motion (accessibility): rút gọn về fade rất ngắn thay
     // vì slide — vẫn giữ trạng thái/chức năng, chỉ bỏ phần chuyển động thừa.
     final reduce = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    final curved = CurvedAnimation(parent: animation, curve: AppMotion.curve);
+    final curved = CurvedAnimation(parent: animation, curve: AppMotion.enter);
     if (reduce) {
       return FadeTransition(
         opacity: CurvedAnimation(parent: animation, curve: Curves.easeIn),
