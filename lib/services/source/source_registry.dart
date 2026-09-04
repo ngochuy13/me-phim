@@ -1,3 +1,4 @@
+import '../sources/cinemeta/cinemeta_backend.dart' show kCinemetaSource;
 import '../sources/episodate/episodate_backend.dart' show kEpisodateSource;
 import '../sources/mamphim/mamphim_backend.dart' show kMamphimSource;
 import '../sources/omdb/omdb_backend.dart' show kOmdbSource;
@@ -17,6 +18,7 @@ class SourceRegistry {
     kOphimSource,
     kOmdbSource,
     kEpisodateSource,
+    kCinemetaSource,
   ];
 
   /// Nguồn dùng khi chưa có lựa chọn nào được lưu.

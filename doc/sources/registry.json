@@ -161,8 +161,8 @@
     "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "latencyMs": 0,
-    "inApp": false,
-    "notes": "meta/series/tt... 200 + search catalog 200. Full metadata + video/ép list phim bộ & lẻ, không key. Gap: metadata nước ngoài."
+    "inApp": true,
+    "notes": "meta/series/tt... 200 + search catalog 200. Full metadata + video/ép list phim bộ & lẻ, không key. Gap: metadata nước ngoài. Đã tích hợp (metadata-only, không link phát)."
   },
   {
     "id": "kitsu",

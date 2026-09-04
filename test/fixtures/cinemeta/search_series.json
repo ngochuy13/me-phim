@@ -1,0 +1,127 @@
+{
+ "metas": [
+  {
+   "awards": "Won 16 Primetime Emmys. 172 wins & 269 nominations total",
+   "cast": [
+    "Bryan Cranston",
+    "Aaron Paul",
+    "Anna Gunn"
+   ],
+   "description": "A chemistry teacher diagnosed with inoperable lung cancer turns to manufacturing and selling methamphetamine with a former student to secure his family's future.",
+   "director": null,
+   "dvdRelease": null,
+   "genre": [
+    "Crime",
+    "Drama",
+    "Thriller"
+   ],
+   "imdbRating": "9.5",
+   "imdb_id": "tt0903747",
+   "name": "Breaking Bad",
+   "popularity": 5.1153666666666675,
+   "poster": "https://images.metahub.space/poster/small/tt0903747/img",
+   "released": "2008-01-20T00:00:00.000Z",
+   "runtime": "49 min",
+   "status": "Ended",
+   "type": "series",
+   "writer": [
+    "Vince Gilligan"
+   ],
+   "year": "2008–2013",
+   "background": "https://images.metahub.space/background/medium/tt0903747/img",
+   "logo": "https://images.metahub.space/logo/medium/tt0903747/img",
+   "popularities": {
+    "PXS_TEST": 0,
+    "PXS": 3,
+    "SCM": 6,
+    "EXMD": 1,
+    "ALLIANCE": 0,
+    "EJD": 0,
+    "moviedb": 153.461,
+    "trakt": 697,
+    "stremio": 5.1153666666666675,
+    "stremio_lib": 0
+   },
+   "slug": "series/breaking-bad-0903747",
+   "trailers": [
+    {
+     "source": "VFLkMDEO-Xc",
+     "type": "Trailer"
+    },
+    {
+     "source": "XZ8daibM3AE",
+     "type": "Trailer"
+    }
+   ],
+   "id": "tt0903747",
+   "score": 33.125,
+   "genres": [
+    "Crime",
+    "Drama",
+    "Thriller"
+   ],
+   "releaseInfo": "2008–2013",
+   "trailerStreams": [
+    {
+     "title": "Breaking Bad",
+     "ytId": "VFLkMDEO-Xc"
+    },
+    {
+     "title": "Breaking Bad",
+     "ytId": "XZ8daibM3AE"
+    }
+   ],
+   "links": [
+    {
+     "name": "9.5",
+     "category": "imdb",
+     "url": "https://imdb.com/title/tt0903747"
+    },
+    {
+     "name": "Breaking Bad",
+     "category": "share",
+     "url": "https://www.strem.io/s/series/breaking-bad-0903747"
+    },
+    {
+     "name": "Crime",
+     "category": "Genres",
+     "url": "stremio:///discover/https%3A%2F%2Fv3-cinemeta.strem.io%2Fmanifest.json/series/top?genre=Crime"
+    },
+    {
+     "name": "Drama",
+     "category": "Genres",
+     "url": "stremio:///discover/https%3A%2F%2Fv3-cinemeta.strem.io%2Fmanifest.json/series/top?genre=Drama"
+    },
+    {
+     "name": "Thriller",
+     "category": "Genres",
+     "url": "stremio:///discover/https%3A%2F%2Fv3-cinemeta.strem.io%2Fmanifest.json/series/top?genre=Thriller"
+    },
+    {
+     "name": "Bryan Cranston",
+     "category": "Cast",
+     "url": "stremio:///search?search=Bryan%20Cranston"
+    },
+    {
+     "name": "Aaron Paul",
+     "category": "Cast",
+     "url": "stremio:///search?search=Aaron%20Paul"
+    },
+    {
+     "name": "Anna Gunn",
+     "category": "Cast",
+     "url": "stremio:///search?search=Anna%20Gunn"
+    },
+    {
+     "name": "Vince Gilligan",
+     "category": "Writers",
+     "url": "stremio:///search?search=Vince%20Gilligan"
+    }
+   ],
+   "behaviorHints": {
+    "defaultVideoId": null,
+    "hasScheduledVideos": true
+   }
+  }
+ ]
+}

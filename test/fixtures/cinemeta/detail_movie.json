@@ -1,0 +1,135 @@
+{
+ "meta": {
+  "awards": "Won 11 Oscars. 126 wins & 84 nominations total",
+  "cast": [
+   "Leonardo DiCaprio",
+   "Kate Winslet",
+   "Billy Zane"
+  ],
+  "country": "United States, Mexico",
+  "description": "A seventeen-year-old aristocrat falls in love with a kind but poor artist aboard the luxurious, ill-fated R.M.S. Titanic.",
+  "director": [
+   "James Cameron"
+  ],
+  "dvdRelease": "2014-06-01T00:00:00.000Z",
+  "genre": [
+   "Drama",
+   "Romance"
+  ],
+  "imdbRating": "8.0",
+  "imdb_id": "tt0120338",
+  "moviedb_id": 597,
+  "name": "Titanic",
+  "popularity": 1.45177,
+  "poster": "https://images.metahub.space/poster/small/tt0120338/img",
+  "released": "1997-12-19T00:00:00.000Z",
+  "runtime": "194 min",
+  "trailers": [
+   {
+    "source": "wO44qBPBG4c",
+    "type": "Trailer"
+   },
+   {
+    "source": "oHY7D7K58BM",
+    "type": "Trailer"
+   },
+   {
+    "source": "cIJ8ma0kKtY",
+    "type": "Trailer"
+   },
+   {
+    "source": "CHekzSiZjrY",
+    "type": "Trailer"
+   }
+  ],
+  "type": "movie",
+  "writer": [
+   "James Cameron"
+  ],
+  "year": "1997",
+  "background": "https://images.metahub.space/background/medium/tt0120338/img",
+  "logo": "https://images.metahub.space/logo/medium/tt0120338/img",
+  "popularities": {
+   "moviedb": 43.5531,
+   "stremio": 1.45177,
+   "trakt": 54,
+   "stremio_lib": 0
+  },
+  "slug": "movie/titanic-0120338",
+  "id": "tt0120338",
+  "genres": [
+   "Drama",
+   "Romance"
+  ],
+  "releaseInfo": "1997",
+  "trailerStreams": [
+   {
+    "title": "Titanic",
+    "ytId": "wO44qBPBG4c"
+   },
+   {
+    "title": "Titanic",
+    "ytId": "oHY7D7K58BM"
+   },
+   {
+    "title": "Titanic",
+    "ytId": "cIJ8ma0kKtY"
+   },
+   {
+    "title": "Titanic",
+    "ytId": "CHekzSiZjrY"
+   }
+  ],
+  "links": [
+   {
+    "name": "8.0",
+    "category": "imdb",
+    "url": "https://imdb.com/title/tt0120338"
+   },
+   {
+    "name": "Titanic",
+    "category": "share",
+    "url": "https://www.strem.io/s/movie/titanic-0120338"
+   },
+   {
+    "name": "Drama",
+    "category": "Genres",
+    "url": "stremio:///discover/https%3A%2F%2Fv3-cinemeta.strem.io%2Fmanifest.json/movie/top?genre=Drama"
+   },
+   {
+    "name": "Romance",
+    "category": "Genres",
+    "url": "stremio:///discover/https%3A%2F%2Fv3-cinemeta.strem.io%2Fmanifest.json/movie/top?genre=Romance"
+   },
+   {
+    "name": "Leonardo DiCaprio",
+    "category": "Cast",
+    "url": "stremio:///search?search=Leonardo%20DiCaprio"
+   },
+   {
+    "name": "Kate Winslet",
+    "category": "Cast",
+    "url": "stremio:///search?search=Kate%20Winslet"
+   },
+   {
+    "name": "Billy Zane",
+    "category": "Cast",
+    "url": "stremio:///search?search=Billy%20Zane"
+   },
+   {
+    "name": "James Cameron",
+    "category": "Writers",
+    "url": "stremio:///search?search=James%20Cameron"
+   },
+   {
+    "name": "James Cameron",
+    "category": "Directors",
+    "url": "stremio:///search?search=James%20Cameron"
+   }
+  ],
+  "behaviorHints": {
+   "defaultVideoId": "tt0120338",
+   "hasScheduledVideos": false
+  }
+ }
+}

@@ -41,3 +41,6 @@
 ## 2026-09-04 (episodate — nguồn mới)
 - **episodate** — implement backend metadata thuần phim bộ/TV quốc tế, không key, CORS mở. `inApp: true`. `fetchMovies` trỏ thẳng feed `most-popular` thật sự (khác omdb phải mẹo từ khoá). `streams:false` nên UI ẩn play bar + danh sách tập, chỉ hiện metadata (tên/thể loại/điểm/network/mô tả). Có `hasSeries:true` (chi tiết expose `episodes[]` metadata) nhưng vẫn không phát được.
 
+
+## 2026-09-04 (cinemeta — nguồn mới)
+- **cinemeta** — implement backend metadata thuần (index IMDb của Stremio, không key). `inApp: true`. `fetchMovies` trỏ catalog `top`; `searchMovies` tìm theo `/catalog/<type>/top/search=<kw>`; detail theo `/meta/<type>/<id>`. QUIRK đã probe: catalog/meta trả 307 sang tên miền phụ (client tự follow); type prefix định hình data — `series` với phim lẻ trả `{}`, `movie` với phim bộ trả phim sai nên backend thử `series` trước rồi fallback `movie`. `streams:false` (chỉ có trailerYouTube + `videos[]` metadata tập, không link phát) nên UI ẩn play bar + danh sách tập, chỉ hiện metadata. Có `hasSeries:true` nhưng không phát được.

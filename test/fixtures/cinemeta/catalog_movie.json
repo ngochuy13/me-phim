@@ -1,0 +1,240 @@
+{
+ "metas": [
+  {
+   "imdb_id": "tt11561116",
+   "name": "The Whisper Man",
+   "popularities": {
+    "trakt": 1129,
+    "moviedb": 233.5012,
+    "stremio": 7.7833733333333335,
+    "stremio_lib": 0
+   },
+   "type": "movie",
+   "cast": [
+    "Robert De Niro",
+    "Michelle Monaghan",
+    "Adam Scott"
+   ],
+   "country": "United States",
+   "description": "A grieving father and his young son relocate to the quiet town of Featherbank, which was terrorized by a serial killer known as The Whisper Man 15 years earlier, while rumors circulated that Whisper Man worked with an accomplice.",
+   "director": [
+    "James Ashcroft"
+   ],
+   "genre": [
+    "Crime",
+    "Drama",
+    "Thriller"
+   ],
+   "imdbRating": "",
+   "released": null,
+   "slug": "movie/the-whisper-man-11561116",
+   "writer": [
+    "Ben Jacoby",
+    "Alex North",
+    "Chase Palmer"
+   ],
+   "year": "2026",
+   "moviedb_id": 860508,
+   "poster": "https://images.metahub.space/poster/small/tt11561116/img",
+   "runtime": "114 min",
+   "trailers": [
+    {
+     "source": "ZHRR-1CKYIQ",
+     "type": "Trailer"
+    }
+   ],
+   "popularity": 7.7833733333333335,
+   "logo": "https://images.metahub.space/logo/medium/tt11561116/img",
+   "background": "https://images.metahub.space/background/medium/tt11561116/img",
+   "id": "tt11561116",
+   "genres": [
+    "Crime",
+    "Drama",
+    "Thriller"
+   ],
+   "releaseInfo": "2026",
+   "trailerStreams": [
+    {
+     "title": "The Whisper Man",
+     "ytId": "ZHRR-1CKYIQ"
+    }
+   ],
+   "links": [
+    {
+     "name": "The Whisper Man",
+     "category": "share",
+     "url": "https://www.strem.io/s/movie/the-whisper-man-11561116"
+    },
+    {
+     "name": "Crime",
+     "category": "Genres",
+     "url": "stremio:///discover/https%3A%2F%2Fv3-cinemeta.strem.io%2Fmanifest.json/movie/top?genre=Crime"
+    },
+    {
+     "name": "Drama",
+     "category": "Genres",
+     "url": "stremio:///discover/https%3A%2F%2Fv3-cinemeta.strem.io%2Fmanifest.json/movie/top?genre=Drama"
+    },
+    {
+     "name": "Thriller",
+     "category": "Genres",
+     "url": "stremio:///discover/https%3A%2F%2Fv3-cinemeta.strem.io%2Fmanifest.json/movie/top?genre=Thriller"
+    },
+    {
+     "name": "Robert De Niro",
+     "category": "Cast",
+     "url": "stremio:///search?search=Robert%20De%20Niro"
+    },
+    {
+     "name": "Michelle Monaghan",
+     "category": "Cast",
+     "url": "stremio:///search?search=Michelle%20Monaghan"
+    },
+    {
+     "name": "Adam Scott",
+     "category": "Cast",
+     "url": "stremio:///search?search=Adam%20Scott"
+    },
+    {
+     "name": "Ben Jacoby",
+     "category": "Writers",
+     "url": "stremio:///search?search=Ben%20Jacoby"
+    },
+    {
+     "name": "Alex North",
+     "category": "Writers",
+     "url": "stremio:///search?search=Alex%20North"
+    },
+    {
+     "name": "Chase Palmer",
+     "category": "Writers",
+     "url": "stremio:///search?search=Chase%20Palmer"
+    },
+    {
+     "name": "James Ashcroft",
+     "category": "Directors",
+     "url": "stremio:///search?search=James%20Ashcroft"
+    }
+   ],
+   "behaviorHints": {
+    "defaultVideoId": "tt11561116",
+    "hasScheduledVideos": false
+   }
+  },
+  {
+   "imdb_id": "tt37287335",
+   "name": "Obsession",
+   "type": "movie",
+   "awards": "7 wins & 15 nominations total",
+   "cast": [
+    "Michael Johnston",
+    "Inde Navarrette",
+    "Cooper Tomlinson"
+   ],
+   "country": "United States",
+   "description": "Baron \"Bear\" Bailey breaks a novelty charm to force his co-worker Nikki Freeman to love him, but the supernatural compulsion warps her mind into violent obsession, trapping him in a nightmare he cannot wish away.",
+   "director": [
+    "Curry Barker"
+   ],
+   "genre": [
+    "Horror",
+    "Romance",
+    "Thriller"
+   ],
+   "imdbRating": "7.9",
+   "released": "2026-05-15T00:00:00.000Z",
+   "slug": "movie/obsession-37287335",
+   "writer": [
+    "Curry Barker"
+   ],
+   "year": "2026",
+   "moviedb_id": 1339713,
+   "popularities": {
+    "moviedb": 232.1632,
+    "stremio": 7.738773333333333,
+    "stremio_lib": 0,
+    "trakt": 394
+   },
+   "poster": "https://images.metahub.space/poster/small/tt37287335/img",
+   "runtime": "109 min",
+   "trailers": [
+    {
+     "source": "gMC8kkwbIQQ",
+     "type": "Trailer"
+    }
+   ],
+   "background": "https://images.metahub.space/background/medium/tt37287335/img",
+   "logo": "https://images.metahub.space/logo/medium/tt37287335/img",
+   "popularity": 7.738773333333333,
+   "id": "tt37287335",
+   "genres": [
+    "Horror",
+    "Romance",
+    "Thriller"
+   ],
+   "releaseInfo": "2026",
+   "trailerStreams": [
+    {
+     "title": "Obsession",
+     "ytId": "gMC8kkwbIQQ"
+    }
+   ],
+   "links": [
+    {
+     "name": "7.9",
+     "category": "imdb",
+     "url": "https://imdb.com/title/tt37287335"
+    },
+    {
+     "name": "Obsession",
+     "category": "share",
+     "url": "https://www.strem.io/s/movie/obsession-37287335"
+    },
+    {
+     "name": "Horror",
+     "category": "Genres",
+     "url": "stremio:///discover/https%3A%2F%2Fv3-cinemeta.strem.io%2Fmanifest.json/movie/top?genre=Horror"
+    },
+    {
+     "name": "Romance",
+     "category": "Genres",
+     "url": "stremio:///discover/https%3A%2F%2Fv3-cinemeta.strem.io%2Fmanifest.json/movie/top?genre=Romance"
+    },
+    {
+     "name": "Thriller",
+     "category": "Genres",
+     "url": "stremio:///discover/https%3A%2F%2Fv3-cinemeta.strem.io%2Fmanifest.json/movie/top?genre=Thriller"
+    },
+    {
+     "name": "Michael Johnston",
+     "category": "Cast",
+     "url": "stremio:///search?search=Michael%20Johnston"
+    },
+    {
+     "name": "Inde Navarrette",
+     "category": "Cast",
+     "url": "stremio:///search?search=Inde%20Navarrette"
+    },
+    {
+     "name": "Cooper Tomlinson",
+     "category": "Cast",
+     "url": "stremio:///search?search=Cooper%20Tomlinson"
+    },
+    {
+     "name": "Curry Barker",
+     "category": "Writers",
+     "url": "stremio:///search?search=Curry%20Barker"
+    },
+    {
+     "name": "Curry Barker",
+     "category": "Directors",
+     "url": "stremio:///search?search=Curry%20Barker"
+    }
+   ],
+   "behaviorHints": {
+    "defaultVideoId": "tt37287335",
+    "hasScheduledVideos": false
+   }
+  }
+ ]
+}
