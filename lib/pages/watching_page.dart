@@ -10,7 +10,6 @@ import '../theme/glass_card.dart';
 import '../theme/tokens.dart';
 import '../utils/responsive.dart';
 import '../utils/route_observer.dart';
-import '../widgets/backup_section.dart';
 import '../widgets/movie_cover.dart';
 import '../widgets/pill_choice.dart';
 import '../widgets/section_header.dart';
@@ -41,12 +40,17 @@ class WatchingPage extends StatefulWidget {
 
   /// AppShell truyền để nút "Xem phim ngay" nhảy được sang tab Phim mới.
   final VoidCallback? onEmptyAction;
+
+  /// AppShell truyền để màn trống chỉ được đường sang tab Cài đặt — nơi duy
+  /// nhất còn giữ Sao lưu & Đồng bộ.
+  final VoidCallback? onOpenSettings;
   const WatchingPage({
     super.key,
     required this.api,
     required this.prefs,
     required this.refreshTrigger,
     this.onEmptyAction,
+    this.onOpenSettings,
   });
 
   @override
@@ -233,25 +237,6 @@ class _WatchingPageState extends State<WatchingPage> with RouteAware {
   /// Khối đó cao ~140px và **không đổi theo dữ liệu**: ghim trên đầu là mỗi lần
   /// mở tab lại phải cuộn qua nó mới thấy phim đang xem — trên điện thoại nó ăn
   /// mất một phần tư màn hình cho một việc mỗi tháng làm một lần.
-  void _openBackup() {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (sheetContext) => SafeArea(
-        child: SingleChildScrollView(
-          child: BackupSection(
-            prefs: widget.prefs,
-            onChanged: () {
-              Navigator.of(sheetContext).pop();
-              _reload();
-            },
-          ),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -271,13 +256,6 @@ class _WatchingPageState extends State<WatchingPage> with RouteAware {
               ),
           ],
         ),
-        actions: [
-          IconButton(
-            onPressed: _openBackup,
-            tooltip: 'Sao lưu & Đồng bộ',
-            icon: const Icon(Icons.backup_outlined),
-          ),
-        ],
       ),
       body: _items.isEmpty && !(_showHidden && _hiddenCount > 0)
           ? _empty()
@@ -285,8 +263,9 @@ class _WatchingPageState extends State<WatchingPage> with RouteAware {
     );
   }
 
-  /// Rỗng: vẫn cho đường vào phần nhập sao lưu — người vừa cài lại máy rơi
+  /// Rỗng: vẫn chỉ đường tới phần nhập sao lưu — người vừa cài lại máy rơi
   /// đúng vào màn này, và file backup cũ là cách duy nhất lấy lại tiến độ.
+  /// Chỉ *chỉ đường*, không nhúng: nơi giữ sao lưu bây giờ là tab Cài đặt.
   Widget _empty() => ListView(
     padding: const EdgeInsets.only(bottom: AppSpace.section),
     children: [
@@ -314,10 +293,14 @@ class _WatchingPageState extends State<WatchingPage> with RouteAware {
                 ),
         ),
       ),
-      ContentWidth(
-        maxWidth: _maxWidth,
-        child: BackupSection(prefs: widget.prefs, onChanged: _reload),
-      ),
+      if (widget.onOpenSettings != null)
+        Center(
+          child: TextButton.icon(
+            onPressed: widget.onOpenSettings,
+            icon: const Icon(Icons.settings_backup_restore, size: 18),
+            label: const Text('Có sao lưu cũ? Mở Cài đặt để nhập lại'),
+          ),
+        ),
     ],
   );
 

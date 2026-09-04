@@ -142,5 +142,131 @@
     "latencyMs": 0,
     "inApp": false,
     "notes": "Metadata phim bộ uy tín, cần key test live."
+  },
+  {
+    "id": "cinemeta",
+    "name": "Cinemeta (Stremio)",
+    "baseUrl": "https://v3-cinemeta.strem.io",
+    "docsUrl": null,
+    "type": "api",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": false,
+      "movies": true,
+      "series": true,
+      "subtitleVi": false
+    },
+    "legalNote": "Open metadata (IMDb-based public index), không cần key",
+    "status": "healthy",
+    "lastCheckedAt": "2026-09-04",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "meta/series/tt... 200 + search catalog 200. Full metadata + video/ép list phim bộ & lẻ, không key. Gap: metadata nước ngoài."
+  },
+  {
+    "id": "kitsu",
+    "name": "Kitsu (Anime)",
+    "baseUrl": "https://kitsu.io/api/edge",
+    "docsUrl": "https://kitsu.docs.apiary.io/",
+    "type": "api",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": false,
+      "movies": false,
+      "series": true,
+      "subtitleVi": false
+    },
+    "legalNote": "Open API, không key (rate-limit)",
+    "status": "healthy",
+    "lastCheckedAt": "2026-09-04",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "filter[text] 200. Metadata anime. Gap: anime."
+  },
+  {
+    "id": "jikan",
+    "name": "Jikan (MyAnimeList)",
+    "baseUrl": "https://api.jikan.moe/v4",
+    "docsUrl": "https://docs.api.jikan.moe/",
+    "type": "api",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": false,
+      "movies": false,
+      "series": true,
+      "subtitleVi": false
+    },
+    "legalNote": "free, không key, 3 req/s",
+    "status": "untested",
+    "lastCheckedAt": "2026-09-04",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "504 (MAL upstream) lần test. Thử lại sau."
+  },
+  {
+    "id": "anilist",
+    "name": "AniList",
+    "baseUrl": "https://graphql.anilist.co",
+    "docsUrl": "https://anilist.gitbook.io/anilist-apiv2-docs/",
+    "type": "api",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": false,
+      "movies": false,
+      "series": true,
+      "subtitleVi": false
+    },
+    "legalNote": "Open GraphQL, không key",
+    "status": "healthy",
+    "lastCheckedAt": "2026-09-04",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Media(search) 200. Anime metadata (episodes, format). Gap anime, khác Kitsu (medium/graph)."
+  },
+  {
+    "id": "wikipedia",
+    "name": "Wikipedia / MediaWiki API",
+    "baseUrl": "https://en.wikipedia.org/w/api.php",
+    "docsUrl": null,
+    "type": "api",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": false,
+      "movies": true,
+      "series": true,
+      "subtitleVi": false
+    },
+    "legalNote": "CC BY-SA",
+    "status": "healthy",
+    "lastCheckedAt": "2026-09-04",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "action=query 200. Enrich summary/phim metadata nước ngoài. Không key."
+  },
+  {
+    "id": "yts",
+    "name": "YTS API",
+    "baseUrl": "https://yts.mx/api/v2",
+    "docsUrl": "https://yts.mx/api",
+    "type": "api",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": false,
+      "movies": true,
+      "series": false,
+      "subtitleVi": false
+    },
+    "legalNote": "Torrent metadata API",
+    "status": "untested",
+    "lastCheckedAt": "2026-09-04",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "code 000 từ mạng test (không connect). Khác biệt về pháp lý (torrent) — cẩn trọng khi tích hợp."
   }
 ]

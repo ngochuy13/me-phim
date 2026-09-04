@@ -5,7 +5,7 @@ import '../services/prefs.dart';
 import '../theme/app_theme.dart';
 import '../utils/responsive.dart';
 import 'home_page.dart';
-import 'log_page.dart';
+import 'settings_page.dart';
 import 'source_page.dart';
 import 'watching_page.dart';
 
@@ -103,9 +103,9 @@ class _AppShellState extends State<AppShell> {
       label: 'Nguồn',
     ),
     (
-      icon: Icons.receipt_long_outlined,
-      active: Icons.receipt_long_rounded,
-      label: 'Log',
+      icon: Icons.settings_outlined,
+      active: Icons.settings_rounded,
+      label: 'Cài đặt',
     ),
   ];
 
@@ -182,13 +182,22 @@ class _AppShellState extends State<AppShell> {
       prefs: widget.prefs,
       refreshTrigger: _watchingRefresh,
       onEmptyAction: _gotoNew,
+      onOpenSettings: _gotoSettings,
     ),
     2 => SourcePage(api: widget.api, prefs: widget.prefs),
-    _ => const LogPage(),
+    _ => SettingsPage(
+      prefs: widget.prefs,
+      // Nhập sao lưu / đồng bộ có thể trộn thêm phim -> "Đang xem" nạp lại.
+      onChanged: () => _watchingRefresh.value++,
+    ),
   };
 
   /// Nút empty-state của "Đang xem" nhảy sang tab Phim mới.
   void _gotoNew() => _select(0);
+
+  /// Máy vừa cài lại rơi thẳng vào "Đang xem" trống — lối duy nhất lấy lại
+  /// tiến độ là nhập sao lưu, giờ nằm trong tab Cài đặt.
+  void _gotoSettings() => _select(_destinations.length - 1);
 }
 
 /// Logo thương hiệu — hộp bo góc accent xanh chứa icon phim, đặt đầu thanh bên.

@@ -15,3 +15,15 @@
 - **episodate** — mới, healthy. most-popular 200, không cần key.
 - **thetvdb** — mới, untested (cần key). Gap metadata phim bộ.
 - Còn thiếu ~4 nữa. Candidate chưa verify (cần key): TMDB, Trakt, Watchmode. Nhiều domain ophim-family bị dedupe vì mirror (cửa 2).
+
+## 2026-09-04 (lượt 3)
+- **cinemeta** — mới healthy. Stremio open API, search + detail 200, không key. Phim bộ + lẻ.
+- **kitsu** — mới healthy. Anime metadata 200, không key.
+- **jikan** — mới untested (504 upstream MAL).
+- Còn thiếu ~3 để đủ 10 healthy. TMDB/Trakt/Watchmode cần key (chưa có) — không nhét nguồn chưa kích hoạt làm healthy. Nhiều ophim-mirror bị dedupe (cửa 2).
+
+## 2026-09-04 (lượt 3, tiêp)
+- **anilist** — mới healthy (GraphQL 200). Anime metadata.
+- **wikipedia** — mới healthy (200). Enrich metadata phim nước ngoài.
+- **yts** — mới untested (không connect). Ghi chú pháp lý torrent.
+- Còn thiếu ~1 cho 10 healthy. Đã cố thêm nguồn no-key thuần (douban keyed, jikan down, yts block) — không nhét rác/không nhét source keyed chưa kích hoạt làm healthy.
