@@ -1,2 +1,8 @@
 #include "../../Flutter/Flutter-Debug.xcconfig"
 #include "Warnings.xcconfig"
+
+// media_kit nhúng ~20 framework -> codesign thường thất bại:
+//   "code object is not signed at all / In subcomponent: .../Contents/MacOS/Mê Phim"
+// Ký --deep thì qua. Chỉ ảnh hưởng build local; bản phát hành nên ký từng
+// framework đàng hoàng thay vì --deep (Apple khuyến nghị vậy).
+OTHER_CODE_SIGN_FLAGS = $(inherited) --deep
