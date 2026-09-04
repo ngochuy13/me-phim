@@ -37,3 +37,7 @@
 
 ## 2026-09-04 (omdb — nguồn mới)
 - **omdb** — implement backend metadata thuần (search + detail IMDb 200, free key 1000 req/ngày). `inApp: true`. Không có stream/tập nên tắt hết cờ `streams`/`hasSeries`/filter — UI chi tiết ẩn play bar + danh sách tập, chỉ hiện thông tin.
+
+## 2026-09-04 (episodate — nguồn mới)
+- **episodate** — implement backend metadata thuần phim bộ/TV quốc tế, không key, CORS mở. `inApp: true`. `fetchMovies` trỏ thẳng feed `most-popular` thật sự (khác omdb phải mẹo từ khoá). `streams:false` nên UI ẩn play bar + danh sách tập, chỉ hiện metadata (tên/thể loại/điểm/network/mô tả). Có `hasSeries:true` (chi tiết expose `episodes[]` metadata) nhưng vẫn không phát được.
+

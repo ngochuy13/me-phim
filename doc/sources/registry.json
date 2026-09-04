@@ -119,8 +119,8 @@
     "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "latencyMs": 0,
-    "inApp": false,
-    "notes": "Most-popular + search + detail phim bộ, không cần key, CORS OK."
+    "inApp": true,
+    "notes": "Most-popular + search + detail phim bộ, không cần key, CORS OK. Đã tích hợp (metadata-only, không link phát)."
   },
   {
     "id": "thetvdb",

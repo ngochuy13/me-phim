@@ -1,3 +1,4 @@
+import '../sources/episodate/episodate_backend.dart' show kEpisodateSource;
 import '../sources/mamphim/mamphim_backend.dart' show kMamphimSource;
 import '../sources/omdb/omdb_backend.dart' show kOmdbSource;
 import '../sources/ophim/ophim_backend.dart' show kOphimSource;
@@ -15,6 +16,7 @@ class SourceRegistry {
     kMamphimSource,
     kOphimSource,
     kOmdbSource,
+    kEpisodateSource,
   ];
 
   /// Nguồn dùng khi chưa có lựa chọn nào được lưu.
