@@ -15,7 +15,7 @@
     },
     "legalNote": "unknown — API không có ToS rõ ràng; nguồn cộng đồng đang được app tích hợp tone. Recon chi tiết tại doc/sources/mamphim.md",
     "status": "healthy",
-    "lastCheckedAt": "2026-08-24",
+    "lastCheckedAt": "2026-09-04",
     "latencyMs": 351,
     "notes": "Nguồn chính của app. Covers catalog+metadata+stream+images VN. filterV2/hot/getLink/genres/list đều 200. Native phụ đề VN chỉ 1 phần (dubVi/subtitleVi tuỳ phim)."
   },
@@ -35,7 +35,7 @@
     },
     "legalNote": "CC BY-SA 4.0 — tự do dùng, phải ghi credit TVmaze và tuân ShareAlike",
     "status": "healthy",
-    "lastCheckedAt": "2026-08-24",
+    "lastCheckedAt": "2026-09-04",
     "latencyMs": 1200,
     "notes": "Metadata phim bộ/TV phổ quát (episodes, cast, schedule), CORS, không cần key. Gap bổ sung: làm giàu metadata phim bộ nước ngoài — không trùng mamphim (chỉ VN). Index-able để nối id."
   },
@@ -58,5 +58,89 @@
     "lastCheckedAt": "2026-08-24",
     "latencyMs": 0,
     "notes": "Nguồn phụ đề VN lớn nhất. Chưa test được live vì mọi call cần API key (403 nếu thiếu). Chờ có key thì verify + đo latency. Đây là gap subtitle rõ nhất nếu cần phụ đề VN ngoài nguồn native."
+  },
+  {
+    "id": "ophim",
+    "name": "OPhim (phimapi.com / ophim1 family)",
+    "baseUrl": "https://phimapi.com",
+    "docsUrl": null,
+    "type": "api",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "movies": true,
+      "series": true,
+      "subtitleVi": null
+    },
+    "legalNote": "unknown — API cộng đồng không ToS rõ ràng",
+    "status": "healthy",
+    "lastCheckedAt": "2026-09-04",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Family ophim/kkphim/nguonc/phimapi xài chung 1 backend (mirror nhau — cửa 2 tính 1 nguồn). Danh sách + detail + tập đều 200 qua phimapi.com. Nguồn phim VN thứ 2 sau mamphim."
+  },
+  {
+    "id": "omdb",
+    "name": "OMDb API",
+    "baseUrl": "https://www.omdbapi.com",
+    "docsUrl": "https://www.omdbapi.com/",
+    "type": "api",
+    "auth": "api-key",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": false,
+      "movies": true,
+      "series": true,
+      "subtitleVi": false
+    },
+    "legalNote": "free tier 1000 req/ngày; key 'trilogy' dùng chung cho mọi người",
+    "status": "healthy",
+    "lastCheckedAt": "2026-09-04",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Metadata IMDb (search + detail 200). Không có stream; bổ sung metadata phim lẻ nước ngoài không trùng mamphim."
+  },
+  {
+    "id": "episodate",
+    "name": "Episodate",
+    "baseUrl": "https://www.episodate.com/api",
+    "docsUrl": "https://www.episodate.com/api",
+    "type": "api",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": false,
+      "movies": true,
+      "series": true,
+      "subtitleVi": false
+    },
+    "legalNote": "unknown",
+    "status": "healthy",
+    "lastCheckedAt": "2026-09-04",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Most-popular + search + detail phim bộ, không cần key, CORS OK."
+  },
+  {
+    "id": "thetvdb",
+    "name": "TheTVDB",
+    "baseUrl": "https://api4.thetvdb.com/v4",
+    "docsUrl": "https://thetvdb.github.io/api-reference/",
+    "type": "api",
+    "auth": "api-key",
+    "pricing": "freemium",
+    "coverage": {
+      "vietnamese": false,
+      "movies": false,
+      "series": true,
+      "subtitleVi": false
+    },
+    "legalNote": "cần đăng ký key",
+    "status": "untested",
+    "lastCheckedAt": "2026-09-04",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Metadata phim bộ uy tín, cần key test live."
   }
 ]
