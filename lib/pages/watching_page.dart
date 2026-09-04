@@ -9,6 +9,7 @@ import '../services/prefs.dart';
 import '../theme/glass_card.dart';
 import '../theme/tokens.dart';
 import '../utils/responsive.dart';
+import '../utils/route_observer.dart';
 import '../widgets/backup_section.dart';
 import '../widgets/movie_cover.dart';
 import '../widgets/pill_choice.dart';
@@ -52,7 +53,7 @@ class WatchingPage extends StatefulWidget {
   State<WatchingPage> createState() => _WatchingPageState();
 }
 
-class _WatchingPageState extends State<WatchingPage> {
+class _WatchingPageState extends State<WatchingPage> with RouteAware {
   List<Watch> _items = const [];
   WatchSort _sort = WatchSort.recent;
 
@@ -75,15 +76,36 @@ class _WatchingPageState extends State<WatchingPage> {
     super.initState();
     _reload();
     widget.refreshTrigger.addListener(_reload);
+    // Kho là nguồn sự thật, `_items` chỉ là bản chụp. Nghe thẳng kho thay vì
+    // rải `_reload()` ở từng chỗ ghi: player ghi tiến độ mỗi 5 giây, đồng bộ
+    // kéo về, trộn sao lưu cũng ghi — không đường nào nhớ hết, mà quên một chỗ
+    // là danh sách đứng hình đúng như lúc mở tab.
+    widget.prefs.localWatching.addListener(_onStoreChanged);
     _checkNewEpisodes();
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route != null) appRouteObserver.subscribe(this, route);
+  }
+
+  /// Route đè lên vừa đóng và tab hiện ra trở lại — trả nợ mà [_onStoreChanged]
+  /// đã hoãn trong lúc bị che.
+  @override
+  void didPopNext() {
+    if (_pendingReload) _reload();
+  }
+
+  @override
   void dispose() {
+    appRouteObserver.unsubscribe(this);
     for (final api in _probeApis.values) {
       if (api != widget.api) api.dispose();
     }
     widget.refreshTrigger.removeListener(_reload);
+    widget.prefs.localWatching.removeListener(_onStoreChanged);
     super.dispose();
   }
 
@@ -114,8 +136,25 @@ class _WatchingPageState extends State<WatchingPage> {
     return movie.episodeCurrent;
   }
 
+  /// Kho đổi trong lúc trang bị route khác che (player, chi tiết) — nợ một lượt
+  /// nạp, trả lúc quay ra.
+  bool _pendingReload = false;
+
+  void _onStoreChanged() {
+    if (!mounted) return;
+    // Player nằm đè lên tab này và ghi tiến độ mỗi 5 giây. Danh sách dựng eager
+    // tới 200 hàng, dựng lại từng ấy cho một màn không ai nhìn thấy là phí —
+    // ghi nợ rồi trả gọn một lần lúc back ra.
+    if (!(ModalRoute.of(context)?.isCurrent ?? true)) {
+      _pendingReload = true;
+      return;
+    }
+    _reload();
+  }
+
   void _reload() {
     if (!mounted) return;
+    _pendingReload = false;
     setState(() => _items = _sorted(widget.prefs.localWatching.all()));
   }
 

@@ -6,6 +6,7 @@ import 'services/movie_api.dart';
 import 'services/prefs.dart';
 import 'services/sync/sync_service.dart';
 import 'theme/app_theme.dart';
+import 'utils/route_observer.dart';
 
 /// Điểm vào app. Nạp [Prefs] (nguồn đang chọn, bộ lọc, tiến độ xem) trước rồi
 /// dựng [MovieApi] và đổ vào [AppShell]. Khi đổi nguồn từ AppShell, chuyển tiếp
@@ -68,6 +69,7 @@ class _MePhimAppState extends State<MePhimApp> with WidgetsBindingObserver {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
+      navigatorObservers: [appRouteObserver],
       home: AppShell(api: widget.api, prefs: widget.prefs),
     );
   }

@@ -68,7 +68,7 @@ class _AppShellState extends State<AppShell> {
     // TRƯỚC setState: `.value++` bắn notifyListeners đồng bộ, để trong updater
     // là chạy side effect giữa lúc dựng lại state (updater còn chạy hai lần
     // dưới StrictMode) — tách ra cho mạch rõ và không dội đôi.
-    final revalidateWatching = i == 1 && _index != 1;
+    final revalidateWatching = i == _watchingTab && _index != _watchingTab;
     setState(() {
       _built.add(i);
       _index = i;
@@ -82,6 +82,7 @@ class _AppShellState extends State<AppShell> {
   void dispose() {
     widget.prefs.localWatching.removeListener(_onWatchingChanged);
     _watchingRefresh.dispose();
+    _sourceRefresh.dispose();
     super.dispose();
   }
 
