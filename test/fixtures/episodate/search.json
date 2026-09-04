@@ -1,0 +1,18 @@
+{
+    "total": 1,
+    "page": 1,
+    "pages": 1,
+    "tv_shows": [
+        {
+            "id": 17658,
+            "name": "Breaking Bad",
+            "permalink": "breaking-bad",
+            "start_date": "2008-01-20",
+            "end_date": null,
+            "country": "US",
+            "network": "AMC",
+            "status": "Ended",
+            "image_thumbnail_path": "https://static.episodate.com/images/tv-show/thumbnail/17658.jpg"
+        }
+    ]
+}

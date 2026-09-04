@@ -1,0 +1,57 @@
+{
+  "tvShow": {
+    "id": 17658,
+    "name": "Breaking Bad",
+    "permalink": "breaking-bad",
+    "url": "https://www.episodate.com/tv-show/breaking-bad",
+    "description": "<b>Breaking Bad</b> follows protagonist Walter White, a chemistry teacher who lives in New Mexico with his wife and teenage son who has cerebral palsy. White is diagnosed with Stage III cancer and given a prognosis of two years left to live. With a new sense of fearlessness based on his medical prognosis, and a desire to secure his family's financial security, White chooses to enter a dangerous world of drugs and crime and ascends to power in this world. The series explores how a fatal diagnosis such as White's releases a typical man from the daily concerns and constraints of normal society and follows his transformation from mild family man to a kingpin of the drug trade.",
+    "description_source": null,
+    "start_date": "2008-01-20",
+    "end_date": null,
+    "country": "US",
+    "status": "Ended",
+    "runtime": 60,
+    "network": "AMC",
+    "youtube_link": null,
+    "image_path": "https://static.episodate.com/images/tv-show/full/17658.jpg",
+    "image_thumbnail_path": "https://static.episodate.com/images/tv-show/thumbnail/17658.jpg",
+    "rating": "9.4194",
+    "rating_count": 124,
+    "countdown": null,
+    "genres": [
+      "Crime",
+      "Drama",
+      "Thriller"
+    ],
+    "pictures": [
+      "https://static.episodate.com/images/episode/17658-294.jpg",
+      "https://static.episodate.com/images/episode/17658-740.jpg"
+    ],
+    "episodes": [
+      {
+        "season": 1,
+        "episode": 1,
+        "name": "Pilot",
+        "air_date": "2008-01-21 03:00:00"
+      },
+      {
+        "season": 1,
+        "episode": 2,
+        "name": "Cat's in the Bag...",
+        "air_date": "2008-01-28 03:00:00"
+      },
+      {
+        "season": 1,
+        "episode": 3,
+        "name": "...and the Bag's in the River",
+        "air_date": "2008-02-11 03:00:00"
+      },
+      {
+        "season": 1,
+        "episode": 4,
+        "name": "Cancer Man",
+        "air_date": "2008-02-18 03:00:00"
+      }
+    ]
+  }
+}
