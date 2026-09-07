@@ -37,7 +37,8 @@
     "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "latencyMs": 1200,
-    "notes": "Metadata phim bộ/TV phổ quát (episodes, cast, schedule), CORS, không cần key. Gap bổ sung: làm giàu metadata phim bộ nước ngoài — không trùng mamphim (chỉ VN). Index-able để nối id."
+    "inApp": true,
+    "notes": "Metadata phim bộ/TV phổ quát (episodes, cast, schedule), CORS, không cần key. Gap bổ sung: làm giàu metadata phim bộ nước ngoài — không trùng mamphim (chỉ VN). Index-able để nối id. Đã tích hợp (metadata-only, không link phát)."
   },
   {
     "id": "opensubtitles",
@@ -182,8 +183,8 @@
     "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "latencyMs": 0,
-    "inApp": false,
-    "notes": "filter[text] 200. Metadata anime. Gap: anime."
+    "inApp": true,
+    "notes": "Metadata anime JSON:API. filter[text] 200. Đã tích hợp (metadata-only, không link phát). filter[year]/filter[subtype] chạy được."
   },
   {
     "id": "jikan",
@@ -203,8 +204,8 @@
     "status": "healthy",
     "lastCheckedAt": "2026-09-04",
     "latencyMs": 0,
-    "inApp": false,
-    "notes": "MAL hồi phục — detail anime 200 (5.5KB JSON)."
+    "inApp": true,
+    "notes": "MAL hồi phục — detail anime 200 (5.5KB JSON). Đã tích hợp backend metadata thuần (không link phát). QUIRK: `top/anime` (không lọc) + detail 200; search/episodes/`?type=tv` thỉnh thoảng 504 khi MAL upstream nghẽn (lỗi Jikan, không phải app) — probe nhiều lượt 504 nên hasSeries:false + tắt hết filter."
   },
   {
     "id": "anilist",
@@ -223,8 +224,8 @@
     "legalNote": "Open GraphQL, không key",
     "status": "healthy",
     "lastCheckedAt": "2026-09-04",
+    "inApp": true,
     "latencyMs": 0,
-    "inApp": false,
     "notes": "Media(search) 200. Anime metadata (episodes, format). Gap anime, khác Kitsu (medium/graph)."
   },
   {
@@ -246,7 +247,7 @@
     "lastCheckedAt": "2026-09-04",
     "latencyMs": 0,
     "inApp": false,
-    "notes": "action=query 200. Enrich summary/phim metadata nước ngoài. Không key."
+    "notes": "action=query 200. KHÔNG phải catalog — MediaWiki chỉ là free-text article summaries, không có list/tìm kiếm phim để làm fetchMovies/searchMovies. Nguồn làm giàu metadata, cần layer enrichment riêng (chưa có trong MovieSource). Cố ý không tích hợp làm MovieSource để tránh feed giả."
   },
   {
     "id": "yts",

@@ -199,6 +199,11 @@ void main() {
       // Ẩn nốt nguồn đang dùng là tự nhốt mình: dòng đang chọn biến mất và
       // không còn đường đổi sang nguồn khác. Khi có TỪ 2 nguồn trở lên, các
       // nguồn còn lại vẫn phải có nút ẩn — chỉ dòng đang dùng là không.
+      // Viewport cao để mọi dòng nguồn được dựng hết (ListView duyệt lazy theo
+      // màn hình — dòng ngoài viewport không có trong cây nên đếm thiếu nút).
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
       final prefs = await _prefs();
       await prefs.saveSource(current);
       await tester.pumpWidget(
