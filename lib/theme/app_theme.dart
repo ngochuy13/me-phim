@@ -129,6 +129,13 @@ class AppTheme {
         clipBehavior: Clip.antiAlias,
         margin: EdgeInsets.zero,
       ),
+      // Chip chọn = fill accent, nên nhãn PHẢI đổi sang trắng — nhưng **đừng
+      // gói cả TextStyle vào `WidgetStateTextStyle`**: `RawChip` không bao giờ
+      // gọi `.resolve()` trên `labelStyle`, nó chỉ resolve đúng trường `color`.
+      // Một `WidgetStateTextStyle` bị đọc như `TextStyle()` RỖNG (chính lời
+      // Flutter ghi trong doc) nên mất sạch cỡ chữ, độ đậm lẫn màu, nhãn rơi về
+      // màu mặc định nhạt hoét không đọc nổi. Cách chạy được: TextStyle tĩnh,
+      // riêng màu là `WidgetStateColor`.
       chipTheme: ChipThemeData(
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppControl.pillRadius),
@@ -137,14 +144,15 @@ class AppTheme {
         backgroundColor: p.cardBg,
         selectedColor: p.accent,
         checkmarkColor: Colors.white,
-        labelStyle: WidgetStateTextStyle.resolveWith((states) {
-          final selected = states.contains(WidgetState.selected);
-          return TextStyle(
-            fontSize: AppControl.pillFontSize,
-            fontWeight: AppControl.fontWeight,
-            color: selected ? Colors.white : p.textSecondary,
-          );
-        }),
+        labelStyle: TextStyle(
+          fontSize: AppControl.pillFontSize,
+          fontWeight: AppControl.fontWeight,
+          color: WidgetStateColor.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? Colors.white
+                : p.textSecondary,
+          ),
+        ),
         padding: AppControl.paddingSmall.copyWith(top: 6, bottom: 6),
       ),
       inputDecorationTheme: InputDecorationTheme(
