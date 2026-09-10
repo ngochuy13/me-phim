@@ -38,11 +38,14 @@ class MultiSourceFeed {
     required SourcePageLoader load,
     MovieSource? preferred,
     bool requireStream = false,
+    bool sortByDate = false,
     // ignore: prefer_initializing_formals — tham số public, field private
   }) : _pool = pool,
        // ignore: prefer_initializing_formals — tham số public, field private
        _load = load,
        _lanes = [for (final s in sources) _Lane(s)],
+       // ignore: prefer_initializing_formals — tham số public, field private
+       _sortByDate = sortByDate,
        _merger = MovieMerger(
          preferredSourceId: preferred?.id,
          requireStream: requireStream,
@@ -63,6 +66,9 @@ class MultiSourceFeed {
   final SourcePageLoader _load;
   final List<_Lane> _lanes;
   final MovieMerger _merger;
+
+  /// Sắp lượt vừa gom theo ngày cập nhật — xem [_applyDateOrder].
+  final bool _sortByDate;
 
   /// Số phim trả về mỗi lượt — đủ kín 2-3 màn hình mà không nạp thừa.
   static const int batchSize = 24;
@@ -114,7 +120,34 @@ class MultiSourceFeed {
       if (raw.isEmpty) break;
       out.addAll(_merger.take(raw));
     }
+    if (_sortByDate) _applyDateOrder(out);
     return out;
+  }
+
+  /// Sắp lượt vừa gom theo **ngày cập nhật mới nhất**.
+  ///
+  /// Chỉ đảo chỗ những phim *có* ngày, và trả chúng về đúng những ô mà chúng
+  /// đang chiếm; phim không có ngày giữ nguyên vị trí xen kẽ vòng tròn.
+  ///
+  /// Vì sao không làm kiểu "có ngày lên trước, không ngày xuống cuối": nguồn
+  /// nào không trả ngày sẽ bị đẩy xuống đáy **mọi lượt**, tức là biến mất khỏi
+  /// trang chủ — đúng cái việc gom đa nguồn sinh ra để tránh. Ở app phim thì
+  /// đúng các nguồn metadata hay thiếu trường này nhất.
+  ///
+  /// Chỉ sắp trong phạm vi **một lượt**: sắp lại cả danh sách đang hiển thị thì
+  /// thẻ nhảy chỗ ngay dưới ngón tay người đang cuộn.
+  static void _applyDateOrder(List<Movie> batch) {
+    final slots = <int>[];
+    final dated = <Movie>[];
+    for (var i = 0; i < batch.length; i++) {
+      if (batch[i].updatedAt == null) continue;
+      slots.add(i);
+      dated.add(batch[i]);
+    }
+    dated.sort((a, b) => b.updatedAt!.compareTo(a.updatedAt!));
+    for (var i = 0; i < slots.length; i++) {
+      batch[slots[i]] = dated[i];
+    }
   }
 
   /// Nạp trang kế tiếp cho các nguồn đang cạn đệm — **theo từng đợt

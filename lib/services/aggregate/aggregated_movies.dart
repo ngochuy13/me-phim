@@ -38,6 +38,9 @@ class AggregatedMovies {
     sources: sources,
     preferred: preferred,
     requireStream: true,
+    // Chỉ sắp theo ngày khi đang xem "Mới cập nhật"; các kiểu sắp xếp khác
+    // (phim mới, xem nhiều) mà bị đảo theo ngày là hỏng đúng thứ vừa chọn.
+    sortByDate: filter.sort == SortOption.latest,
     load: (api, page) async {
       final resolved = await _resolver.resolve(api, filter);
       if (resolved == null) return null;

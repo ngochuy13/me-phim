@@ -58,8 +58,19 @@ MovieSource fakeSource(
   build: () => _Fake(movies, fail: fail),
 );
 
-Movie movie(String title, {int year = 2024, String origin = ''}) =>
-    Movie(id: '$title-$year', slug: title, title: title, originTitle: origin, year: year);
+Movie movie(
+  String title, {
+  int year = 2024,
+  String origin = '',
+  DateTime? updatedAt,
+}) => Movie(
+  id: '$title-$year',
+  slug: title,
+  title: title,
+  originTitle: origin,
+  year: year,
+  updatedAt: updatedAt,
+);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -257,6 +268,43 @@ void main() {
       ).listing(const MovieFilter()).nextBatch();
 
       expect(list.every((m) => m.sourceId == 'play'), isTrue);
+    });
+  });
+
+  group('sắp theo ngày cập nhật', () {
+    DateTime day(int d) => DateTime(2026, 9, d);
+
+    test('mới nhất lên đầu; phim không có ngày giữ nguyên chỗ', () async {
+      final primary = MovieApi(source: fakeSource('primary', streams: true));
+      final pool = SourceApiPool(primary: primary);
+      addTearDown(() {
+        pool.dispose();
+        primary.dispose();
+      });
+      final sources = [
+        fakeSource(
+          'a',
+          streams: true,
+          movies: [
+            movie('a-cũ', updatedAt: day(1)),
+            movie('a-mới', updatedAt: day(9)),
+          ],
+        ),
+        // Nguồn metadata hay thiếu ngày — không được vì thế mà biến mất.
+        fakeSource(
+          'b',
+          streams: true,
+          movies: [movie('b-1'), movie('b-2')],
+        ),
+      ];
+
+      final list = await AggregatedMovies(
+        pool: pool,
+        sources: sources,
+        preferred: null,
+      ).listing(const MovieFilter()).nextBatch();
+
+      expect(list.map((m) => m.title), ['a-mới', 'b-1', 'a-cũ', 'b-2']);
     });
   });
 
