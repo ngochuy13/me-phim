@@ -1,0 +1,278 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:me_phim/models/category.dart';
+import 'package:me_phim/models/episode.dart';
+import 'package:me_phim/models/movie.dart';
+import 'package:me_phim/services/aggregate/aggregated_movies.dart';
+import 'package:me_phim/services/aggregate/movie_merge.dart';
+import 'package:me_phim/services/aggregate/source_api_pool.dart';
+import 'package:me_phim/services/feed_cache.dart';
+import 'package:me_phim/services/movie_api.dart';
+import 'package:me_phim/services/movie_backend.dart';
+
+/// Backend giả trả một danh sách cố định.
+class _Fake extends MovieBackend {
+  _Fake(this.movies, {this.fail = false});
+
+  final List<Movie> movies;
+  final bool fail;
+
+  @override
+  Future<List<Movie>> fetchMovies({
+    required MovieFilter filter,
+    int page = 1,
+  }) async {
+    if (fail) throw const ApiException('site chết');
+    return page > 1 ? const [] : movies;
+  }
+
+  @override
+  Future<List<Movie>> searchMovies(String keyword, {int page = 1}) async =>
+      page > 1 ? const [] : movies;
+  @override
+  Future<Movie> fetchMovieDetail(String id) async => Movie(id: id, slug: id, title: id);
+  @override
+  Future<List<Episode>> fetchEpisodes(String movieId) async => const [];
+  @override
+  Future<Episode> resolveStream(Episode episode) async => episode;
+  @override
+  Future<List<Category>> fetchCategories() async => const [];
+  @override
+  Future<List<Category>> fetchCountries() async => const [];
+  @override
+  void dispose() {}
+}
+
+MovieSource fakeSource(
+  String id, {
+  required bool streams,
+  List<Movie> movies = const [],
+  bool fail = false,
+}) => MovieSource(
+  id: id,
+  label: id,
+  host: '$id.test',
+  description: '',
+  capabilities: SourceCapabilities(streams: streams),
+  build: () => _Fake(movies, fail: fail),
+);
+
+Movie movie(String title, {int year = 2024, String origin = ''}) =>
+    Movie(id: '$title-$year', slug: title, title: title, originTitle: origin, year: year);
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('MovieFingerprint', () {
+    test('khớp qua tên gốc khi tên hiển thị khác nhau', () {
+      final vi = MovieFingerprint.of(
+        movie('Thanh Gươm Diệt Quỷ', origin: 'Kimetsu no Yaiba'),
+      );
+      final jp = MovieFingerprint.of(movie('Kimetsu no Yaiba'));
+
+      expect(
+        vi.matches(jp),
+        isTrue,
+        reason: 'nguồn Việt và nguồn metadata gọi phim bằng hai cái tên',
+      );
+    });
+
+    test('lệch một năm vẫn là một phim', () {
+      expect(
+        MovieFingerprint.of(movie('Dune', year: 2021))
+            .matches(MovieFingerprint.of(movie('Dune', year: 2022))),
+        isTrue,
+        reason: 'chiếu Nhật vs chiếu quốc tế lệch nhau là chuyện thường',
+      );
+    });
+
+    test('lệch nhiều năm là hai phim khác nhau (bản làm lại)', () {
+      expect(
+        MovieFingerprint.of(movie('Dune', year: 1984))
+            .matches(MovieFingerprint.of(movie('Dune', year: 2021))),
+        isFalse,
+      );
+    });
+
+    test('nguồn không trả năm thì khớp với mọi năm', () {
+      expect(
+        MovieFingerprint.of(movie('Dune', year: 0))
+            .matches(MovieFingerprint.of(movie('Dune', year: 2021))),
+        isTrue,
+      );
+    });
+  });
+
+  group('MovieMerger', () {
+    Movie from(String source, String title, {int year = 2024}) =>
+        movie(title, year: year).withOrigin(source);
+
+    bool onlyPlay(String id) => id == 'play';
+
+    test('bản đại diện phải là nguồn XEM ĐƯỢC, không phải bản đầu', () {
+      final merged = MovieMerger(canStream: onlyPlay).take([
+        from('meta', 'Dune'),
+        from('play', 'Dune'),
+      ]).single;
+
+      expect(
+        merged.sourceId,
+        'play',
+        reason: 'bấm vào thẻ là để xem, metadata chỉ để trang trí',
+      );
+      expect(merged.mirrors.single.sourceId, 'meta');
+    });
+
+    test('nguồn ưu tiên chỉ thắng khi nó xem được', () {
+      final merged = MovieMerger(
+        canStream: onlyPlay,
+        preferredSourceId: 'meta',
+      ).take([from('meta', 'Dune'), from('play', 'Dune')]).single;
+
+      expect(merged.sourceId, 'play');
+    });
+
+    test('metadata của nguồn kia được vá vào thẻ xem được', () {
+      final rich = Movie(
+        id: 'm',
+        slug: 'dune',
+        title: 'Dune',
+        year: 2024,
+        description: 'Mô tả đầy đủ',
+        backdrop: 'https://x/backdrop.jpg',
+        episodeTotal: 12,
+      ).withOrigin('meta');
+      final thin = Movie(id: 'p', slug: 'dune', title: 'Dune', year: 2024)
+          .withOrigin('play');
+
+      final merged = MovieMerger(canStream: onlyPlay).take([rich, thin]).single;
+
+      expect(merged.sourceId, 'play', reason: 'vẫn xem được');
+      expect(merged.description, 'Mô tả đầy đủ');
+      expect(merged.backdrop, 'https://x/backdrop.jpg');
+      expect(merged.episodeTotal, 12);
+    });
+
+    test('requireStream: phim không nguồn nào phát được thì bị loại', () {
+      final merged = MovieMerger(
+        canStream: onlyPlay,
+        requireStream: true,
+      ).take([from('meta', 'Chỉ Có Metadata'), from('play', 'Xem Được')]);
+
+      expect(merged.map((m) => m.title), ['Xem Được']);
+    });
+
+    test('không requireStream (tìm kiếm) thì vẫn hiện phim chưa xem được', () {
+      final merged = MovieMerger(canStream: onlyPlay).take([
+        from('meta', 'Chỉ Có Metadata'),
+      ]);
+
+      expect(
+        merged,
+        hasLength(1),
+        reason: 'gõ đúng tên mà app bảo "không có" còn tệ hơn',
+      );
+    });
+
+    test('phim bị loại vì chưa xem được KHÔNG bị nhớ là đã phát', () {
+      final merger = MovieMerger(canStream: onlyPlay, requireStream: true);
+      merger.take([from('meta', 'Dune')]); // bị loại
+
+      // Lượt sau nguồn phát mới trả về -> phải hiện, không bị coi là trùng.
+      expect(merger.take([from('play', 'Dune')]), hasLength(1));
+    });
+  });
+
+  group('AggregatedMovies', () {
+    late MovieApi primary;
+    late SourceApiPool pool;
+
+    setUp(() {
+      SharedPreferences.setMockInitialValues({});
+      primary = MovieApi(source: fakeSource('primary', streams: true));
+      pool = SourceApiPool(primary: primary);
+      addTearDown(() {
+        pool.dispose();
+        primary.dispose();
+      });
+    });
+
+    test('trang chủ chỉ hiện phim có nguồn xem được', () async {
+      final sources = [
+        fakeSource('meta', streams: false, movies: [movie('Chỉ Metadata')]),
+        fakeSource('play', streams: true, movies: [movie('Xem Được')]),
+      ];
+
+      final list = await AggregatedMovies(
+        pool: pool,
+        sources: sources,
+        preferred: null,
+      ).listing(const MovieFilter()).nextBatch();
+
+      expect(list.map((m) => m.title), ['Xem Được']);
+    });
+
+    test('tìm kiếm vẫn trả cả phim chưa xem được', () async {
+      final sources = [
+        fakeSource('meta', streams: false, movies: [movie('Chỉ Metadata')]),
+      ];
+
+      final list = await AggregatedMovies(
+        pool: pool,
+        sources: sources,
+        preferred: null,
+      ).search('metadata').nextBatch();
+
+      expect(list.map((m) => m.title), ['Chỉ Metadata']);
+    });
+
+    test('một nguồn chết không làm hỏng lượt gom', () async {
+      final sources = [
+        fakeSource('play', streams: true, movies: [movie('Xem Được')]),
+        fakeSource('dead', streams: true, fail: true),
+      ];
+      final feed = AggregatedMovies(
+        pool: pool,
+        sources: sources,
+        preferred: null,
+      ).listing(const MovieFilter());
+
+      final list = await feed.nextBatch();
+
+      expect(list.map((m) => m.title), ['Xem Được']);
+      expect(feed.scope.failed, 1);
+      expect(feed.scope.live, 1);
+    });
+
+    test('mọi phim đều gắn nguồn nó đến từ', () async {
+      final sources = [
+        fakeSource('play', streams: true, movies: [movie('A'), movie('B')]),
+      ];
+
+      final list = await AggregatedMovies(
+        pool: pool,
+        sources: sources,
+        preferred: null,
+      ).listing(const MovieFilter()).nextBatch();
+
+      expect(list.every((m) => m.sourceId == 'play'), isTrue);
+    });
+  });
+
+  group('FeedCache.scopeKey', () {
+    test('cùng tập nguồn -> cùng khoá, bất kể thứ tự', () {
+      expect(
+        FeedCache.scopeKey(['a', 'b', 'c']),
+        FeedCache.scopeKey(['c', 'a', 'b']),
+      );
+    });
+
+    test('bật/tắt một nguồn là đổi khoá', () {
+      expect(
+        FeedCache.scopeKey(['a', 'b']),
+        isNot(FeedCache.scopeKey(['a', 'b', 'c'])),
+      );
+    });
+  });
+}

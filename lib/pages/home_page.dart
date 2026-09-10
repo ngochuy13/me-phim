@@ -561,6 +561,20 @@ class _HomePageState extends State<HomePage> {
     return 'Cập nhật ${mins ~/ 60} giờ trước';
   }
 
+  /// Dòng phụ dưới tiêu đề: đang gom phim từ mấy nguồn, mấy nguồn đang lỗi.
+  ///
+  /// Trang chủ trộn phim của cả chục nguồn; không nói ra thì người dùng tưởng
+  /// app chỉ đọc mỗi nguồn đang chọn, và mỗi lần vài nguồn chết lại tưởng app
+  /// hỏng. Đây cũng là chỗ giải thích khi bộ lọc làm rụng bớt nguồn.
+  String _scopeLabel() {
+    final scope = _feed.scope;
+    if (scope.degraded) {
+      return 'Gom từ ${scope.live}/${scope.total} nguồn · '
+          '${scope.failed} nguồn đang lỗi';
+    }
+    return 'Gom từ ${scope.total} nguồn';
+  }
+
   @override
   Widget build(BuildContext context) {
     final fresh = _freshnessLabel();
@@ -571,13 +585,14 @@ class _HomePageState extends State<HomePage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             const Text('Phim mới'),
-            if (fresh != null)
-              Text(
-                fresh,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: context.palette.textFaint,
-                ),
-              ),
+            Text(
+              fresh == null ? _scopeLabel() : '${_scopeLabel()} · $fresh',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(
+                context,
+              ).textTheme.labelSmall?.copyWith(color: context.palette.textFaint),
+            ),
           ],
         ),
         actions: [
@@ -599,21 +614,21 @@ class _HomePageState extends State<HomePage> {
         // Nguồn đang lỗi thì đặt một banner trên mọi trạng thái (lưới / rỗng /
         // lỗi) để người dùng biết tại sao không thấy phim mới — không phải chỉ
         // hiện trong tab Nguồn.
-        child: ValueListenableBuilder<bool>(
-          valueListenable: widget.api.sourceHealthy,
-          builder: (context, healthy, _) => Column(
-            children: [
-              if (!healthy) _sourceDownBanner(),
-              Expanded(child: _body()),
-            ],
-          ),
+        // Cảnh báo theo **lượt gom**, không theo một nguồn: trang chủ lấy phim
+        // từ cả chục nguồn nên "nguồn đang lỗi" phải là con số, không phải một
+        // cờ bật/tắt.
+        child: Column(
+          children: [
+            if (_feed.scope.degraded) _sourceDownBanner(),
+            Expanded(child: _body()),
+          ],
         ),
       ),
     );
   }
 
-  /// Cảnh báo nguồn đang lỗi — nguồn ảnh hưởng lưới chính nên phải nhìn ra ngay
-  /// trên Home, chứ không phải chôn trong tab Nguồn.
+  /// Cảnh báo có nguồn đang lỗi — ảnh hưởng thẳng tới lưới chính nên phải nhìn
+  /// ra ngay trên Home, chứ không phải chôn trong tab Nguồn.
   Widget _sourceDownBanner() {
     final p = context.palette;
     return Material(
@@ -630,7 +645,8 @@ class _HomePageState extends State<HomePage> {
             const SizedBox(width: AppSpace.tight),
             Expanded(
               child: Text(
-                'Nguồn "${widget.api.source.label}" đang gặp lỗi — phim mới có thể chưa tải được.',
+                '${_feed.scope.failed}/${_feed.scope.total} nguồn đang lỗi — '
+                'phim từ những nguồn đó chưa tải được.',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: p.warn,
                   fontWeight: FontWeight.w600,

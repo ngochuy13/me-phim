@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../models/movie.dart';
 import '../theme/tokens.dart';
+import 'source_count_badge.dart';
 
 /// Thẻ poster trong lưới "Phim mới".
 ///
@@ -126,6 +127,13 @@ class MoviePosterCard extends StatelessWidget {
             child: _badge(
               text: movie.quality.isNotEmpty ? movie.quality : movie.lang,
             ),
+          ),
+        // Badge trên phải — số nguồn đang có phim này.
+        if (movie.sourceCount > 1)
+          Positioned(
+            top: 6,
+            right: 6,
+            child: SourceCountBadge(count: movie.sourceCount, onCover: true),
           ),
         // Badge dưới — tiến độ tập.
         if (movie.episodeLabel.isNotEmpty)

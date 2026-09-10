@@ -217,10 +217,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text(current.label), findsOneWidget);
-      expect(find.textContaining('Đang ẩn'), findsNothing);
+      expect(find.textContaining('Đang tắt'), findsNothing);
 
-      // Đếm nút ẩn: chỉ những nguồn KHÔNG đang dùng mới có cái đó.
-      final hideButtons = find.byTooltip('Ẩn nguồn này khỏi danh sách');
+      // Đếm nút tắt: chỉ những nguồn KHÔNG đang dùng mới có cái đó.
+      final hideButtons = find.byTooltip(
+        'Tắt — bỏ nguồn này khỏi trang chủ và tìm kiếm',
+      );
       expect(hideButtons, findsNWidgets(SourceRegistry.all.length - 1));
       // Dòng đang dùng nằm đúng dòng đầu, không kèm nút ẩn.
       final currentRow = tester.widget<Row>(

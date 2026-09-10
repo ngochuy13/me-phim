@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:me_phim/main.dart';
+import 'package:me_phim/services/aggregate/source_api_pool.dart';
 import 'package:me_phim/services/movie_api.dart';
 import 'package:me_phim/services/prefs.dart';
 
@@ -18,7 +19,13 @@ void main() {
     final prefs = await Prefs.load();
     final api = MovieApi(source: prefs.source);
 
-    await tester.pumpWidget(MePhimApp(prefs: prefs, api: api));
+    await tester.pumpWidget(
+      MePhimApp(
+        prefs: prefs,
+        api: api,
+        pool: SourceApiPool(primary: api),
+      ),
+    );
     await tester.pump();
 
     // Thanh điều hướng có đủ 4 tab (Phim mới, Đang xem, Nguồn, Log).

@@ -34,7 +34,12 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: DetailPage(api: api, pool: SourceApiPool(primary: api), prefs: await prefs(), movie: movie),
+        home: DetailPage(
+          api: api,
+          pool: SourceApiPool(primary: api),
+          prefs: await prefs(),
+          movie: movie,
+        ),
       ),
     );
     await tester.pump();

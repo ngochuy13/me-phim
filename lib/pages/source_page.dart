@@ -7,8 +7,14 @@ import '../theme/glass_card.dart';
 import '../theme/tokens.dart';
 import '../utils/responsive.dart';
 
-/// Tab "Nguồn": chọn nguồn phim đang dùng. Viết generic theo danh sách đăng ký
-/// — không hardcode số nguồn, thêm nguồn mới là tự xuất hiện trong danh sách.
+/// Tab "Nguồn phim" — liệt kê thẳng từ danh bạ. Màn này làm **hai việc tách
+/// bạch**:
+///
+/// * **Chọn nguồn** (bấm vào dòng): nguồn ưu tiên khi một phim có mặt ở nhiều
+///   nguồn — bản của nó đứng làm đại diện cho thẻ gộp, miễn là nó phát được.
+///   Trang chủ **không** còn phụ thuộc lựa chọn này.
+/// * **Tắt / bật nguồn** (nút bên phải): nguồn tắt thì không góp phim vào trang
+///   chủ lẫn tìm kiếm nữa. Đây mới là thứ đổi nội dung người dùng thấy.
 class SourcePage extends StatefulWidget {
   final MovieApi api;
   final Prefs prefs;
@@ -44,7 +50,9 @@ class _SourcePageState extends State<SourcePage> {
       ..showSnackBar(
         SnackBar(
           content: Text(
-            hidden ? 'Đã ẩn ${s.label}.' : 'Đã hiện lại ${s.label}.',
+            hidden
+                ? 'Đã tắt ${s.label} — trang chủ không lấy phim ở đây nữa.'
+                : 'Đã bật lại ${s.label}.',
           ),
           // Bấm nhầm nút mắt là chuyện thường — lối về phải nằm ngay đó.
           action: SnackBarAction(
@@ -106,8 +114,8 @@ class _SourcePageState extends State<SourcePage> {
                             const SizedBox(width: AppSpace.tight),
                             IconButton(
                               tooltip: _isHidden(s)
-                                  ? 'Hiện lại nguồn này'
-                                  : 'Ẩn nguồn này khỏi danh sách',
+                                  ? 'Bật lại — lấy phim từ nguồn này'
+                                  : 'Tắt — bỏ nguồn này khỏi trang chủ và tìm kiếm',
                               icon: Icon(
                                 _isHidden(s)
                                     ? Icons.visibility_outlined
@@ -144,7 +152,7 @@ class _SourcePageState extends State<SourcePage> {
         const SizedBox(width: AppSpace.tight),
         Expanded(
           child: Text(
-            'Đang ẩn $count nguồn',
+            'Đang tắt $count nguồn',
             style: Theme.of(
               context,
             ).textTheme.bodySmall?.copyWith(color: context.palette.textFaint),
@@ -189,7 +197,7 @@ class _SourceRow extends StatelessWidget {
   final MovieSource source;
   final bool selected;
 
-  /// Nguồn đã giấu: hiện mờ, không bấm được, host có tiền tố "Đã ẩn ·".
+  /// Nguồn đã tắt: hiện mờ, không bấm được, host có tiền tố "Đã tắt ·".
   final bool hidden;
 
   /// Chỉ có nghĩa với nguồn **đang chọn** — các nguồn khác chưa gọi lần nào thì
@@ -283,7 +291,7 @@ class _SourceRow extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    hidden ? 'Đã ẩn · ${source.host}' : source.host,
+                    hidden ? 'Đã tắt · ${source.host}' : source.host,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.labelSmall?.copyWith(

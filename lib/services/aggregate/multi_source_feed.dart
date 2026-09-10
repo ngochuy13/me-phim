@@ -46,9 +46,18 @@ class MultiSourceFeed {
        _merger = MovieMerger(
          preferredSourceId: preferred?.id,
          requireStream: requireStream,
-         // Tra khả năng phát từ chính danh bạ nguồn — không phải dựng backend.
-         canStream: (id) => SourceRegistry.byId(id).capabilities.streams,
+         // Tra khả năng phát từ **chính danh sách nguồn của lượt gom này**,
+         // không đi vòng qua `SourceRegistry.byId` — id lạ ở đó lùi về nguồn
+         // mặc định (đang là một nguồn phát được), nên mọi nguồn sẽ trông như
+         // xem được và bộ lọc "chỉ hiện phim xem được" thành vô dụng.
+         canStream: _streamableIds(sources).contains,
        );
+
+  /// Id các nguồn phát được trong [sources].
+  static Set<String> _streamableIds(List<MovieSource> sources) => {
+    for (final s in sources)
+      if (s.capabilities.streams) s.id,
+  };
 
   final SourceApiPool _pool;
   final SourcePageLoader _load;

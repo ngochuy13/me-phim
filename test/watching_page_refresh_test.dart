@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:me_phim/models/movie.dart';
 import 'package:me_phim/models/watch.dart';
 import 'package:me_phim/pages/watching_page.dart';
+import 'package:me_phim/services/aggregate/source_api_pool.dart';
 import 'package:me_phim/services/movie_api.dart';
 import 'package:me_phim/services/prefs.dart';
 import 'package:me_phim/utils/route_observer.dart';
@@ -59,6 +60,7 @@ void main() {
         navigatorObservers: [appRouteObserver],
         home: WatchingPage(
           api: api,
+          pool: SourceApiPool(primary: api),
           prefs: prefs,
           refreshTrigger: ValueNotifier(0),
         ),
