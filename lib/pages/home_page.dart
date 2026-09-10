@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../models/category.dart';
 import '../models/movie.dart';
+import '../services/aggregate/aggregated_movies.dart';
+import '../services/aggregate/multi_source_feed.dart';
+import '../services/aggregate/source_api_pool.dart';
+import '../services/feed_cache.dart';
 import '../services/movie_api.dart';
 import '../services/prefs.dart';
 import '../theme/tokens.dart';
@@ -21,13 +25,19 @@ import 'search_page.dart';
 /// Cả trang là **một mạch cuộn** (`CustomScrollView`): banner nổi bật là hero
 /// thu gọn dần theo cuộn thay vì một khối chết ghim trên đầu — trên điện thoại
 /// nó từng ăn hơn 230px vĩnh viễn, cuộn qua rồi vẫn phải nhìn.
+/// Trang chủ: banner + lưới phim gom từ **mọi nguồn đang bật**.
+///
+/// Nguồn đang chọn ở tab Nguồn không còn quyết định nội dung; nó chỉ là **nguồn
+/// ưu tiên** khi một phim có mặt ở nhiều nguồn.
 class HomePage extends StatefulWidget {
   final MovieApi api;
+  final SourceApiPool pool;
   final Prefs prefs;
   final Listenable? refreshTrigger;
   const HomePage({
     super.key,
     required this.api,
+    required this.pool,
     required this.prefs,
     this.refreshTrigger,
   });
@@ -38,6 +48,23 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   late final PaginatedListController<Movie> _list;
+
+  /// Các nguồn tham gia lượt gom. Không phải `final`: khung app giữ trang chủ
+  /// sống trong `IndexedStack`, nên bật/tắt nguồn ở tab Nguồn **không** dựng
+  /// lại màn này — phải tự nghe [Prefs.activeSourcesRevision].
+  late List<MovieSource> _sources = widget.prefs.activeSources;
+  late AggregatedMovies _aggregated = _buildAggregated();
+  late MultiSourceFeed _feed = _aggregated.listing(_filter);
+
+  AggregatedMovies _buildAggregated() => AggregatedMovies(
+    pool: widget.pool,
+    sources: _sources,
+    preferred: widget.api.source,
+  );
+
+  /// Khoá cache phụ thuộc tập nguồn đang bật — tắt một nguồn là trang chủ khác
+  /// hẳn, không được lấy lại bản chụp của tập nguồn cũ.
+  String get _scope => FeedCache.scopeKey([for (final s in _sources) s.id]);
 
   MovieFilter _filter = MovieFilter();
   List<Category> _categories = const [];
@@ -66,17 +93,19 @@ class _HomePageState extends State<HomePage> {
     super.initState();
     _filter = widget.prefs.filter;
     _list = PaginatedListController<Movie>(
-      loadPage: (page) => widget.api.fetchMovies(filter: _filter, page: page),
-      // Nguồn hay trả lại phim của trang trước ở đầu trang sau; không dedup thì
-      // lưới hiện hai ô y hệt nhau.
-      idOf: (m) => m.id,
+      loadPage: _loadBatch,
+      // Cùng một id ở hai nguồn là hai phim khác nhau -> khoá dedup phải kèm
+      // nguồn, không thì nguồn thứ hai bị nuốt sạch.
+      idOf: (m) => '${m.sourceId}:${m.id}',
     )..start();
     _list.addListener(_onListChanged);
     _load(initial: true);
     _loadFacets();
     _loadHero();
-    // Đổi nguồn -> nạp lại cả bộ lọc thể loại lẫn danh sách theo nguồn mới.
+    // Đổi nguồn ưu tiên -> nạp lại cả bộ lọc thể loại lẫn danh sách.
     widget.refreshTrigger?.addListener(_onSourceChanged);
+    // Bật/tắt nguồn -> đổi hẳn phạm vi gom.
+    widget.prefs.activeSourcesRevision.addListener(_onActiveSourcesChanged);
   }
 
   @override
@@ -103,16 +132,36 @@ class _HomePageState extends State<HomePage> {
     _loadHero();
   }
 
-  /// Nạp phim "xem nhiều" cho banner. Nguồn không hỗ trợ sort này thì bỏ qua;
-  /// lỗi mạng nuốt im — banner không được làm hỏng lưới phim chính.
+  /// Một lượt phim kế tiếp. `page == 1` là tín hiệu "bắt đầu lại" của
+  /// [PaginatedListController]; bộ gom giữ con trỏ trang riêng cho từng nguồn.
+  Future<List<Movie>> _loadBatch(int page) {
+    if (page == 1) _feed.reset();
+    return _feed.nextBatch();
+  }
+
+  /// Tập nguồn đang bật vừa đổi: dựng lại lượt gom rồi tải từ đầu.
+  void _onActiveSourcesChanged() {
+    if (!mounted) return;
+    setState(() {
+      _sources = widget.prefs.activeSources;
+      _aggregated = _buildAggregated();
+      _feed = _aggregated.listing(_filter);
+    });
+    _load(initial: true);
+    _loadHero();
+  }
+
+  /// Nạp phim "xem nhiều" cho banner, gom mọi nguồn đang bật. Không nguồn nào
+  /// sắp xếp được kiểu này thì bỏ qua; lỗi mạng nuốt im — banner là phụ.
   Future<void> _loadHero() async {
-    if (!widget.api.can.sorts.contains(SortOption.mostViewed)) return;
+    const heroFilter = MovieFilter(sort: SortOption.mostViewed);
+    final canSort = _sources.any(
+      (s) => s.capabilities.sorts.contains(SortOption.mostViewed),
+    );
+    if (!canSort) return;
     final gen = ++_heroLoadGen;
     try {
-      final list = await widget.api.fetchMovies(
-        filter: const MovieFilter(sort: SortOption.mostViewed),
-        page: 1,
-      );
+      final list = await _aggregated.listing(heroFilter).nextBatch();
       if (!mounted || gen != _heroLoadGen) return;
       setState(() {
         _hero = list.take(6).toList();
@@ -151,11 +200,14 @@ class _HomePageState extends State<HomePage> {
     // ảnh khi chỉ đổi lọc trong phiên.
     if (initial && _list.isEmpty) {
       final cached = widget.prefs.feedCache.read(
-        sourceId: widget.api.source.id,
+        sourceId: _scope,
         filter: _filter,
       );
       if (cached != null && cached.isNotEmpty) {
-        _list.primeFromCache(cached, hasMore: cached.length >= 20);
+        _list.primeFromCache(cached, hasMore: true);
+        // Bộ gom chưa hề phát những phim này (chúng đến từ cache) — báo cho nó
+        // biết, không thì cuộn xuống là gặp lại đúng danh sách đang hiện.
+        _feed.skip(cached);
         setState(() => _loading = false);
       }
     }
@@ -165,7 +217,7 @@ class _HomePageState extends State<HomePage> {
       await _list.loadMore();
       if (!mounted) return;
       widget.prefs.feedCache.save(
-        sourceId: widget.api.source.id,
+        sourceId: _scope,
         filter: _filter,
         movies: _list.items,
       );
@@ -200,7 +252,7 @@ class _HomePageState extends State<HomePage> {
       await _list.replaceFirstPage();
       if (!mounted) return;
       widget.prefs.feedCache.save(
-        sourceId: widget.api.source.id,
+        sourceId: _scope,
         filter: _filter,
         movies: _list.items,
       );
@@ -733,7 +785,12 @@ class _HomePageState extends State<HomePage> {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) =>
-            DetailPage(api: widget.api, prefs: widget.prefs, movie: movie),
+            DetailPage(
+              api: widget.pool.of(movie.sourceId),
+              pool: widget.pool,
+              prefs: widget.prefs,
+              movie: movie,
+            ),
       ),
     );
   }
@@ -741,7 +798,11 @@ class _HomePageState extends State<HomePage> {
   void _openSearch() {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => SearchPage(api: widget.api, prefs: widget.prefs),
+        builder: (_) => SearchPage(
+          api: widget.api,
+          pool: widget.pool,
+          prefs: widget.prefs,
+        ),
       ),
     );
   }

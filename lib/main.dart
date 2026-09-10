@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:media_kit/media_kit.dart';
 
 import 'pages/app_shell.dart';
+import 'services/aggregate/source_api_pool.dart';
 import 'services/movie_api.dart';
 import 'services/prefs.dart';
 import 'services/sync/sync_service.dart';
@@ -17,14 +18,23 @@ Future<void> main() async {
   MediaKit.ensureInitialized();
   final prefs = await Prefs.load();
   final api = MovieApi(source: prefs.source);
+  // Kho facade theo nguồn: trang chủ và tìm kiếm gom phim từ **mọi** nguồn
+  // đang bật, không chỉ nguồn đang chọn.
+  final pool = SourceApiPool(primary: api);
   SyncService.instance.configure(prefs: prefs);
-  runApp(MePhimApp(prefs: prefs, api: api));
+  runApp(MePhimApp(prefs: prefs, api: api, pool: pool));
 }
 
 class MePhimApp extends StatefulWidget {
   final Prefs prefs;
   final MovieApi api;
-  const MePhimApp({super.key, required this.prefs, required this.api});
+  final SourceApiPool pool;
+  const MePhimApp({
+    super.key,
+    required this.prefs,
+    required this.api,
+    required this.pool,
+  });
 
   @override
   State<MePhimApp> createState() => _MePhimAppState();
@@ -70,7 +80,7 @@ class _MePhimAppState extends State<MePhimApp> with WidgetsBindingObserver {
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       navigatorObservers: [appRouteObserver],
-      home: AppShell(api: widget.api, prefs: widget.prefs),
+      home: AppShell(api: widget.api, pool: widget.pool, prefs: widget.prefs),
     );
   }
 }

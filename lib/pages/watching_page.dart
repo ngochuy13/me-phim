@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../models/movie.dart';
 import '../models/watch.dart';
+import '../services/aggregate/source_api_pool.dart';
 import '../services/movie_api.dart';
 import '../services/new_episodes.dart';
 import '../services/prefs.dart';
@@ -35,6 +36,9 @@ enum WatchSort {
 /// chứ không xoá, vị trí phát dở còn nguyên và nhóm "Đang ẩn" luôn mở lại được.
 class WatchingPage extends StatefulWidget {
   final MovieApi api;
+
+  /// Kho facade theo nguồn — mở phim bằng đúng nguồn nó đến từ.
+  final SourceApiPool pool;
   final Prefs prefs;
   final ValueListenable<int> refreshTrigger;
 
@@ -47,6 +51,7 @@ class WatchingPage extends StatefulWidget {
   const WatchingPage({
     super.key,
     required this.api,
+    required this.pool,
     required this.prefs,
     required this.refreshTrigger,
     this.onEmptyAction,
@@ -433,7 +438,14 @@ class _WatchingPageState extends State<WatchingPage> with RouteAware {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) =>
-            DetailPage(api: widget.api, prefs: widget.prefs, movie: w.movie),
+            DetailPage(
+              // Danh sách "Đang xem" gom mọi nguồn — mở bằng đúng nguồn của
+              // bản ghi, không phải nguồn đang chọn.
+              api: widget.pool.of(w.source),
+              pool: widget.pool,
+              prefs: widget.prefs,
+              movie: w.movie.withOrigin(w.source),
+            ),
       ),
     );
   }

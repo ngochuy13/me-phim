@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../models/episode.dart';
 import '../models/movie.dart';
+import '../services/aggregate/source_api_pool.dart';
 import '../services/movie_api.dart';
 import '../services/prefs.dart';
 import '../theme/tokens.dart';
 import '../utils/responsive.dart';
+import '../widgets/mirror_source_bar.dart';
 import '../widgets/load_more_footer.dart';
 import '../widgets/related_movies.dart';
 import '../widgets/resume_bar.dart';
@@ -28,12 +30,18 @@ import 'player_page.dart';
 /// Các mảnh giao diện nằm ở `pages/detail/` (header, info, danh sách tập); file
 /// này chỉ giữ state + bố cục.
 class DetailPage extends StatefulWidget {
+  /// Facade của **nguồn mà phim này thuộc về** — không nhất thiết là nguồn đang
+  /// chọn, vì trang chủ gom mọi nguồn đang bật.
   final MovieApi api;
+
+  /// Kho facade theo nguồn, để đổi sang xem phim ở nguồn khác.
+  final SourceApiPool pool;
   final Prefs prefs;
   final Movie movie;
   const DetailPage({
     super.key,
     required this.api,
+    required this.pool,
     required this.prefs,
     required this.movie,
   });
@@ -106,9 +114,10 @@ class _DetailPageState extends State<DetailPage> {
     setState(() => _detailError = null);
     try {
       final full = await widget.api.fetchMovieDetail(_movie.id);
-      // Giữ lại số liệu đã có cho nguồn nào trang chi tiết mỏng hơn.
+      // Giữ lại số liệu đã có cho nguồn nào trang chi tiết mỏng hơn — và giữ cả
+      // nguồn gốc + danh sách nguồn trùng, thứ backend không hề biết tới.
       if (mounted && full.title.isNotEmpty) {
-        setState(() => _movie = full);
+        setState(() => _movie = full.fillGapsFrom(_movie));
       }
     } catch (e) {
       if (mounted) {
@@ -149,12 +158,40 @@ class _DetailPageState extends State<DetailPage> {
   static String _friendlyError(Object e) =>
       e is ApiException ? e.message : 'Có lỗi xảy ra. Vui lòng thử lại sau.';
 
-  /// Mở phim liên quan: đẩy trang chi tiết mới của phim đó.
+  /// Mở phim liên quan (cùng nguồn): đẩy trang chi tiết mới của phim đó.
   void _openMovie(Movie m) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) =>
-            DetailPage(api: widget.api, prefs: widget.prefs, movie: m),
+        builder: (_) => DetailPage(
+          api: widget.api,
+          pool: widget.pool,
+          prefs: widget.prefs,
+          movie: m.withOrigin(widget.api.source.id),
+        ),
+      ),
+    );
+  }
+
+  /// Xem đúng phim này nhưng ở **nguồn khác**.
+  ///
+  /// `pushReplacement` chứ không `push`: đổi qua lại vài nguồn rồi bấm quay lại
+  /// mà phải bấm năm lần mới thoát được trang phim là hỏng điều hướng.
+  void _openMirror(Movie picked) {
+    final siblings = <Movie>[
+      _movie.withOrigin(_movie.sourceId.isEmpty
+          ? widget.api.source.id
+          : _movie.sourceId),
+      for (final other in _movie.mirrors)
+        if (other.sourceId != picked.sourceId) other,
+    ];
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => DetailPage(
+          api: widget.pool.of(picked.sourceId),
+          pool: widget.pool,
+          prefs: widget.prefs,
+          movie: picked.withOrigin(picked.sourceId, mirrors: siblings),
+        ),
       ),
     );
   }
@@ -164,6 +201,7 @@ class _DetailPageState extends State<DetailPage> {
       MaterialPageRoute(
         builder: (_) => CategoryMoviesPage(
           api: widget.api,
+          pool: widget.pool,
           prefs: widget.prefs,
           genre: genre,
         ),
@@ -254,6 +292,7 @@ class _DetailPageState extends State<DetailPage> {
           controller: _scroll,
           slivers: [
             _buildHeader(),
+            SliverToBoxAdapter(child: _sourceBar()),
             SliverToBoxAdapter(child: _resumeBar()),
             SliverToBoxAdapter(child: _infoSection()),
             SliverToBoxAdapter(
@@ -296,6 +335,12 @@ class _DetailPageState extends State<DetailPage> {
     );
   }
 
+  /// Dải chọn nguồn khi phim có mặt ở nhiều nguồn — tự ẩn khi chỉ có một.
+  Widget _sourceBar() => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: AppSpace.loose),
+    child: MirrorSourceBar(movie: _movie, onPick: _openMirror),
+  );
+
   Widget _infoSection() => DetailInfoSection(
     movie: _movie,
     loading: _loadingDetail,
@@ -315,6 +360,7 @@ class _DetailPageState extends State<DetailPage> {
               children: [
                 RepaintBoundary(child: DetailLeftHero(movie: _movie)),
                 _resumeBar(),
+                _sourceBar(),
                 _infoSection(),
               ],
             ),

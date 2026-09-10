@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show ValueNotifier;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/category.dart';
@@ -54,6 +55,28 @@ class Prefs {
   Set<String> get hiddenSources =>
       (_sp.getStringList(_kHiddenSources) ?? const []).toSet();
 
+  /// Báo mỗi lần tập nguồn đang bật thay đổi (bấm công tắc, hoặc một vòng đồng
+  /// bộ nền kéo về trạng thái từ máy khác).
+  ///
+  /// Cần thiết vì khung app giữ các tab trong `IndexedStack`: tắt một nguồn ở
+  /// tab Nguồn **không** dựng lại trang chủ, nên nếu trang chủ không nghe ai cả
+  /// thì nó cứ gom đúng tập nguồn nó chụp lúc mở, cho tới khi khởi động lại app.
+  final ValueNotifier<int> activeSourcesRevision = ValueNotifier(0);
+
+  /// Các nguồn **đang bật** — cả danh bạ trừ nguồn đã tắt.
+  ///
+  /// Đây là phạm vi trang chủ và tìm kiếm gom dữ liệu: tắt một nguồn nghĩa là
+  /// "đừng lấy phim ở đây nữa", không chỉ là dọn cho danh sách chọn nguồn gọn
+  /// mắt. Nguồn đang chọn luôn có mặt (nó không tắt được, xem
+  /// [setSourceHidden]) nên danh sách không bao giờ rỗng.
+  List<MovieSource> get activeSources {
+    final hidden = hiddenSources;
+    return [
+      for (final s in SourceRegistry.all)
+        if (!hidden.contains(s.id)) s,
+    ];
+  }
+
   /// Giấu / hiện lại một nguồn. Không bao giờ giấu được nguồn **đang dùng**:
   /// giấu nó xong là mất luôn đường đổi sang nguồn khác. Trả về `false` khi
   /// không có gì đổi.
@@ -99,6 +122,9 @@ class Prefs {
       _kHiddenSourcesAt,
       jsonEncode({for (final k in clean.keys.toList()..sort()) k: clean[k]}),
     );
+    // Mọi đường ghi (bấm công tắc lẫn trộn từ đồng bộ) đều đi qua đây, nên đây
+    // là chỗ duy nhất phải bắn tín hiệu.
+    activeSourcesRevision.value++;
   }
 
   /// Trộn danh sách giấu từ gói tuỳ chọn của máy khác. Trả về **số nguồn đổi

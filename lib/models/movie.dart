@@ -28,6 +28,21 @@ class Movie {
   final String status;
   final DateTime? updatedAt;
 
+  /// Nguồn mà **bản phim này** đến từ. Rỗng = bản của nguồn đang chọn (đường
+  /// một-nguồn cũ). Do lớp gom đa nguồn gắn vào sau khi backend trả về, không
+  /// phải mapper.
+  final String sourceId;
+
+  /// Các bản **cùng một phim** ở nguồn khác. Kho phim metadata (Jikan, Kitsu,
+  /// AniList…) và kho phát (mamphim, ophim) chồng nhau rất nhiều, nên đây là
+  /// chỗ ghép "mô tả đẹp của nguồn này" với "link xem của nguồn kia".
+  ///
+  /// Mỗi phần tử đã gắn [sourceId] của nó và có [mirrors] rỗng — chỉ một tầng.
+  final List<Movie> mirrors;
+
+  /// Số nguồn đang có phim này (kể cả bản đại diện) — con số trên huy hiệu.
+  int get sourceCount => mirrors.length + 1;
+
   const Movie({
     required this.id,
     required this.title,
@@ -46,7 +61,63 @@ class Movie {
     this.description = '',
     this.status = '',
     this.updatedAt,
+    this.sourceId = '',
+    this.mirrors = const [],
   });
+
+  /// Bản sao đã gắn nguồn gốc [sourceId] và danh sách [mirrors].
+  Movie withOrigin(String sourceId, {List<Movie> mirrors = const []}) => Movie(
+    id: id,
+    slug: slug,
+    title: title,
+    originTitle: originTitle,
+    poster: poster,
+    backdrop: backdrop,
+    year: year,
+    quality: quality,
+    lang: lang,
+    type: type,
+    episodeTotal: episodeTotal,
+    episodeCurrent: episodeCurrent,
+    genres: genres,
+    countries: countries,
+    description: description,
+    status: status,
+    updatedAt: updatedAt,
+    sourceId: sourceId,
+    mirrors: mirrors,
+  );
+
+  /// Vá những trường [other] có mà bản này thiếu.
+  ///
+  /// Đây là chỗ việc gom đa nguồn trả công rõ nhất: nguồn phát (mamphim, ophim)
+  /// thường chỉ có tên + poster, còn Jikan/Kitsu/Cinemeta có mô tả, ảnh nền,
+  /// tổng số tập. Ghép lại thành một thẻ đầy đủ mà vẫn xem được.
+  ///
+  /// Nguồn gốc cũng chỉ **vá chỗ trống**: dữ liệu chi tiết từ backend không
+  /// mang nguồn gốc, giữ nguyên vế trái thì trang vừa tải xong là mất dải chọn
+  /// nguồn.
+  Movie fillGapsFrom(Movie other) => Movie(
+    id: id,
+    slug: slug.isEmpty ? other.slug : slug,
+    title: title.isEmpty ? other.title : title,
+    originTitle: originTitle.isEmpty ? other.originTitle : originTitle,
+    poster: poster.isEmpty ? other.poster : poster,
+    backdrop: backdrop.isEmpty ? other.backdrop : backdrop,
+    year: year == 0 ? other.year : year,
+    quality: quality.isEmpty ? other.quality : quality,
+    lang: lang.isEmpty ? other.lang : lang,
+    type: type,
+    episodeTotal: episodeTotal == 0 ? other.episodeTotal : episodeTotal,
+    episodeCurrent: episodeCurrent == 0 ? other.episodeCurrent : episodeCurrent,
+    genres: genres.isEmpty ? other.genres : genres,
+    countries: countries.isEmpty ? other.countries : countries,
+    description: description.isEmpty ? other.description : description,
+    status: status.isEmpty ? other.status : status,
+    updatedAt: updatedAt ?? other.updatedAt,
+    sourceId: sourceId.isEmpty ? other.sourceId : sourceId,
+    mirrors: mirrors.isEmpty ? other.mirrors : mirrors,
+  );
 
   /// Phim rỗng — dùng khi nguồn trả mục "Đang xem" thiếu thông tin phim.
   static const Movie unknown = Movie(id: '', slug: '', title: '');
@@ -90,6 +161,11 @@ class Movie {
     'backdrop': backdrop,
     'description': description,
     'status': status,
+    // Nguồn gốc phải sống sót qua cache: mở lại app mà mất nó thì thẻ nào cũng
+    // mở nhầm sang nguồn đang chọn, và huy hiệu "N nguồn" biến mất.
+    'source': sourceId,
+    // Đệ quy đúng một tầng — `Movie.mirrors` của các bản phụ luôn rỗng.
+    'mirrors': [for (final m in mirrors) m.toCache()],
   };
 
   factory Movie.fromStore(Map<String, dynamic> m) => Movie(
@@ -129,6 +205,11 @@ class Movie {
       backdrop: m['backdrop']?.toString() ?? base.backdrop,
       description: m['description']?.toString() ?? base.description,
       status: m['status']?.toString() ?? base.status,
+      sourceId: m['source']?.toString() ?? '',
+      mirrors: [
+        for (final x in (m['mirrors'] as List? ?? const []).whereType<Map>())
+          Movie.fromCache(Map<String, dynamic>.from(x)),
+      ],
     );
   }
 }

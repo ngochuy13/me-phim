@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/category.dart';
 import '../models/movie.dart';
+import '../services/aggregate/source_api_pool.dart';
 import '../services/movie_api.dart';
 import '../services/prefs.dart';
 import '../theme/tokens.dart';
@@ -19,6 +20,9 @@ import 'detail_page.dart';
 /// lọc được thể loại đó, kèm đường quay ra — chứ không để một lưới trắng.
 class CategoryMoviesPage extends StatefulWidget {
   final MovieApi api;
+
+  /// Kho facade theo nguồn — mở phim bằng đúng nguồn nó đến từ.
+  final SourceApiPool pool;
   final Prefs prefs;
 
   /// Tên thể loại lấy từ `movie.genres` (đúng chữ nguồn trả về).
@@ -27,6 +31,7 @@ class CategoryMoviesPage extends StatefulWidget {
   const CategoryMoviesPage({
     super.key,
     required this.api,
+    required this.pool,
     required this.prefs,
     required this.genre,
   });
@@ -174,7 +179,12 @@ class _CategoryMoviesPageState extends State<CategoryMoviesPage> {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) =>
-            DetailPage(api: widget.api, prefs: widget.prefs, movie: movie),
+            DetailPage(
+              api: widget.pool.of(movie.sourceId),
+              pool: widget.pool,
+              prefs: widget.prefs,
+              movie: movie,
+            ),
       ),
     );
   }

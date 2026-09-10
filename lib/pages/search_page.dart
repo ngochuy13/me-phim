@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../models/movie.dart';
+import '../services/aggregate/aggregated_movies.dart';
+import '../services/aggregate/multi_source_feed.dart';
+import '../services/aggregate/source_api_pool.dart';
 import '../services/movie_api.dart';
 import '../services/prefs.dart';
 import '../theme/tokens.dart';
@@ -22,8 +25,12 @@ import 'detail_page.dart';
 /// mỗi lượt tìm bump "thế hệ", kết quả của từ khoá cũ về sau cũng bị bỏ.
 class SearchPage extends StatefulWidget {
   final MovieApi api;
+
+  /// Kho facade theo nguồn — mở phim bằng đúng nguồn nó đến từ.
+  final SourceApiPool pool;
   final Prefs prefs;
-  const SearchPage({super.key, required this.api, required this.prefs});
+  const SearchPage({super.key, required this.api,
+    required this.pool, required this.prefs});
 
   @override
   State<SearchPage> createState() => _SearchPageState();
@@ -34,6 +41,17 @@ class _SearchPageState extends State<SearchPage> {
   final FocusNode _node = FocusNode();
 
   late final PaginatedListController<Movie> _list;
+
+  late final List<MovieSource> _sources = widget.prefs.activeSources;
+  late final AggregatedMovies _aggregated = AggregatedMovies(
+    pool: widget.pool,
+    sources: _sources,
+    preferred: widget.api.source,
+  );
+
+  /// Lượt gom của từ khoá hiện tại. Đổi từ khoá là dựng bộ mới: con trỏ trang
+  /// của từng nguồn và bộ nhớ "đã phát phim nào" đều thuộc về từ khoá cũ.
+  MultiSourceFeed? _feed;
 
   Timer? _debounce;
 
@@ -55,8 +73,9 @@ class _SearchPageState extends State<SearchPage> {
   void initState() {
     super.initState();
     _list = PaginatedListController<Movie>(
-      loadPage: (page) => widget.api.searchMovies(_query, page: page),
-      idOf: (m) => m.id,
+      loadPage: _loadBatch,
+      // Cùng một id ở hai nguồn là hai phim khác nhau -> khoá dedup kèm nguồn.
+      idOf: (m) => '${m.sourceId}:${m.id}',
     )..start();
     _list.addListener(_onListChanged);
     _reloadHistory();
@@ -110,11 +129,21 @@ class _SearchPageState extends State<SearchPage> {
     _debounce = Timer(const Duration(milliseconds: 350), () => _search(value));
   }
 
+  /// Một lượt kết quả kế tiếp. `page == 1` là tín hiệu "bắt đầu lại" của
+  /// [PaginatedListController]; bộ gom giữ con trỏ trang riêng cho từng nguồn.
+  Future<List<Movie>> _loadBatch(int page) {
+    final feed = _feed;
+    if (feed == null) return Future.value(const []);
+    if (page == 1) feed.reset();
+    return feed.nextBatch();
+  }
+
   /// Bắt đầu lượt tìm mới (hoặc reset khi query rỗng).
   Future<void> _search(String value) async {
     final q = value.trim();
     if (q == _query) return;
     _query = q;
+    _feed = q.isEmpty ? null : _aggregated.search(q);
     final gen = _list.reset(hasMore: q.isNotEmpty);
     setState(() {
       _loading = q.isNotEmpty;
@@ -347,7 +376,12 @@ class _SearchPageState extends State<SearchPage> {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) =>
-            DetailPage(api: widget.api, prefs: widget.prefs, movie: movie),
+            DetailPage(
+              api: widget.pool.of(movie.sourceId),
+              pool: widget.pool,
+              prefs: widget.prefs,
+              movie: movie,
+            ),
       ),
     );
   }

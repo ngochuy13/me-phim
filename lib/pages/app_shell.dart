@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../services/aggregate/source_api_pool.dart';
 import '../services/movie_api.dart';
 import '../services/prefs.dart';
 import '../theme/app_theme.dart';
@@ -14,8 +15,13 @@ import 'watching_page.dart';
 /// dùng thanh dưới. Giữ trạng thái khi chuyển tab qua `IndexedStack` (lazy build).
 class AppShell extends StatefulWidget {
   final MovieApi api;
+
+  /// Kho facade theo nguồn — các màn gom đa nguồn (Trang chủ, Tìm kiếm) đọc
+  /// nguồn khác nguồn đang chọn qua đây.
+  final SourceApiPool pool;
   final Prefs prefs;
-  const AppShell({super.key, required this.api, required this.prefs});
+  const AppShell({super.key, required this.api,
+    required this.pool, required this.prefs});
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -174,11 +180,13 @@ class _AppShellState extends State<AppShell> {
   Widget _pageAt(int i) => switch (i) {
     0 => HomePage(
       api: widget.api,
+      pool: widget.pool,
       prefs: widget.prefs,
       refreshTrigger: _sourceRefresh,
     ),
     1 => WatchingPage(
       api: widget.api,
+      pool: widget.pool,
       prefs: widget.prefs,
       refreshTrigger: _watchingRefresh,
       onEmptyAction: _gotoNew,

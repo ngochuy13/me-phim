@@ -59,6 +59,23 @@ class FeedCache {
     }
   }
 
+  /// Khoá cache cho lượt gom **đa nguồn**, thay cho id một nguồn.
+  ///
+  /// Phụ thuộc đúng tập nguồn đang bật: bật/tắt một nguồn là đổi hẳn nội dung
+  /// trang chủ, mà cache cũ còn đó thì tắt nguồn xong vẫn thấy phim của nó.
+  ///
+  /// Băm bằng FNV-1a viết tay chứ không dùng `Object.hashAll`: khoá này nằm
+  /// trong SharedPreferences, phải cho ra cùng một giá trị ở mọi phiên bản
+  /// Dart, không thì mỗi lần nâng SDK là cache thành rác không ai dọn.
+  static String scopeKey(Iterable<String> sourceIds) {
+    final ids = sourceIds.toList()..sort();
+    var hash = 0x811c9dc5;
+    for (final unit in ids.join(',').codeUnits) {
+      hash = ((hash ^ unit) * 0x01000193) & 0xFFFFFFFF;
+    }
+    return 'all-${ids.length}-${hash.toRadixString(36)}';
+  }
+
   String _key(String sourceId, MovieFilter filter) {
     // Slot riêng cho từng tổ hợp lọc đang áp -> đổi lọc không trả nhầm phim.
     final parts = [
