@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:me_phim/models/movie.dart';
 import 'package:me_phim/pages/detail_page.dart';
 import 'package:me_phim/services/movie_api.dart';
+import 'package:me_phim/services/aggregate/source_api_pool.dart';
 import 'package:me_phim/services/prefs.dart';
 import 'package:me_phim/services/sources/cinemeta/cinemeta_backend.dart';
 
@@ -34,7 +35,7 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        home: DetailPage(api: api, prefs: await prefs(), movie: movie),
+        home: DetailPage(api: api, pool: SourceApiPool(primary: api), prefs: await prefs(), movie: movie),
       ),
     );
     await tester.pump();
