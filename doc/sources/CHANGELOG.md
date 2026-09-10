@@ -64,3 +64,6 @@
 
 ## 2026-09-04 (tvmaze — nguồn mới)
 - **tvmaze** — implement backend metadata thuần phim bộ/TV quốc tế, không key, CORS mở, CC BY-SA 4.0. `inApp: true`. `lib/services/sources/tvmaze/` (backend + mapper + site). `fetchMovies` = chỉ mục `/shows?page=` (phân trang chỉ số bắt đầu 0, page hết trả 404); `searchMovies` = `/search/shows?q=` (QUIRK: trả `[{score, show}]` — show lồng dưới `show`, mapper bóc layer); detail theo id số `/shows/{id}`. QUIRK: `summary` là HTML (bỏ thẻ trong mapper), `image` là map `{medium, original}`, `rating.average`, `network`/`webChannel` lồng. `streams:false` (không link phát) nên UI ẩn play bar; `hasSeries:true` — `/shows/{id}/episodes` trả metadata từng tập thật (mùa/số/tên) nên `fetchEpisodes` map sang đó. Bật được `search`; không liệt kê thể loại/quốc gia và không lọc năm/loại nên tắt `categoryFilter`/`countryFilter`/`yearFilter`/`typeFilter`.
+## 2026-09-10 — health-check tuần hoàn
+Kết quả: không có thay đổi. Cả 4 repo ≥10 nguồn healthy.
+## 2026-09-10 (lượt lặp :07) — health-check: không có thay đổi. ≥10 healthy ở cả 4 repo; truyen-tranh đã re-check mangadex/truyenqq/comick, podcast re-check vnexpress/pinecast/vietnamnet — tất cả 200.

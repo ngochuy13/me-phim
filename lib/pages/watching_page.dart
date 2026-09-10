@@ -371,26 +371,38 @@ class _WatchingPageState extends State<WatchingPage> with RouteAware {
     );
   }
 
-  /// Dải sắp xếp. Tràn lề ngang của [ListView] để pill đầu/cuối vẫn cuộn sát
-  /// mép — dải cuộn ngang bị thụt vào trông như đã hết chỗ vuốt.
+  /// Dải sắp xếp. Tràn qua lề ngang của [ListView] đúng [gutter] mỗi bên để
+  /// pill đầu/cuối vẫn cuộn sát mép — dải cuộn ngang bị thụt vào trông như đã
+  /// hết chỗ vuốt. Đo theo bề ngang thật của cột (không phải cả màn hình) để
+  /// pill đầu vẫn thẳng hàng với các hàng phim khi [ContentWidth] bóp cột lại.
+  ///
+  /// Chốt chiều cao bằng pill là bắt buộc: [ListView] cho con cao vô hạn, mà
+  /// [OverflowBox] luôn chiếm hết chỗ được cho -> cao vô hạn. Bản debug nổ
+  /// assert; bản release im lặng đẩy mọi hàng phim ra vô cực — header báo
+  /// "5 phim" mà màn trắng trơn.
   Widget _sortBar(double gutter) => Padding(
     padding: EdgeInsets.fromLTRB(0, AppSpace.normal, 0, AppSpace.tight),
-    child: OverflowBox(
-      alignment: Alignment.centerLeft,
-      maxWidth: double.infinity,
-      child: SizedBox(
-        width: MediaQuery.sizeOf(context).width,
-        child: PillBar(
-          padding: EdgeInsets.symmetric(horizontal: gutter),
-          children: [
-            for (final s in WatchSort.values)
-              PillChoice(
-                label: s.label,
-                selected: s == _sort,
-                onTap: () => _setSort(s),
-              ),
-          ],
-        ),
+    child: SizedBox(
+      height: AppControl.pillHeight,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth + gutter * 2;
+          return OverflowBox(
+            minWidth: width,
+            maxWidth: width,
+            child: PillBar(
+              padding: EdgeInsets.symmetric(horizontal: gutter),
+              children: [
+                for (final s in WatchSort.values)
+                  PillChoice(
+                    label: s.label,
+                    selected: s == _sort,
+                    onTap: () => _setSort(s),
+                  ),
+              ],
+            ),
+          );
+        },
       ),
     ),
   );
