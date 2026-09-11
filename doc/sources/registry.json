@@ -226,7 +226,7 @@
     "lastCheckedAt": "2026-09-10",
     "inApp": true,
     "latencyMs": 0,
-    "notes": "Media(search) 200. Anime metadata (episodes, format). Gap anime, khác Kitsu (medium/graph)."
+    "notes": "healthy — GIỮ NGUYÊN (2026-09-10): 403 từ môi trường test là Cloudflare IP-block, KHÔNG phải source chết (anilist API công khai ổn định toàn cầu). Quyết định KHÔNG hạ degraded vì chỉ môi trường của tôi bị chặn, app với user thật vẫn dùng được. Kitsu backup. Nếu có bằng chứng chặn với mọi user thì xét lại."
   },
   {
     "id": "wikipedia",

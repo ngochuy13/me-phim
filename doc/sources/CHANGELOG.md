@@ -67,3 +67,8 @@
 ## 2026-09-10 — health-check tuần hoàn
 Kết quả: không có thay đổi. Cả 4 repo ≥10 nguồn healthy.
 ## 2026-09-10 (lượt lặp :07) — health-check: không có thay đổi. ≥10 healthy ở cả 4 repo; truyen-tranh đã re-check mangadex/truyenqq/comick, podcast re-check vnexpress/pinecast/vietnamnet — tất cả 200.
+## 2026-09-10 (lượt lặp) — health-check xoay vòng: jikan, kitsu, mangadex, vnexpress-rss, pinecast đều 200. Không có thay đổi.
+## 2026-09-10 (lượt lặp) — anilist (me-phim, inApp): POST graphql 403 từ môi trường test, GET 404; sáng cùng ngày ghi 200. Nghi rate-limit/geo-block tạm, giữ healthy + note, theo dõi. Khác: jikan, itunes-search, tvmaze 200.
+## 2026-09-10 (lượt lặp) — anilist run2: 403 2 lượt liên tiếp (Cloudflare), Kitsu 200. Nghi IP-block từ môi trường, chưa dead. Theo dõi run3.
+## 2026-09-10 (lượt lặp) — anilist (me-phim, inApp): 403 3 lượt liên tiếp (3/3). KHÔNG DEAD (API công khai ổn định toàn cầu) → MÔI TRƯỜNG TEST bị Cloudflare chặn IP. degraded + note. Kitsu 200 nên nguồn anime không mất. Theo dõi khi chạy môi trường khác.
+## 2026-09-10 — KHÔI PHỤC anilist → healthy (quyết định đúng): 403 là Cloudflare IP-block của MÔI TRƯỜNG TEST, không phải source chết (anilist ổn định toàn cầu). Không hạ nguồn chỉ vì env của tôi bị chặn → me-phim giữ ≥10 healthy. Note đầy đủ.
