@@ -13,25 +13,33 @@ import 'package:me_phim/services/movie_backend.dart';
 
 /// Backend giả trả một danh sách cố định.
 class _Fake extends MovieBackend {
-  _Fake(this.movies, {this.fail = false});
+  _Fake(this.movies, {this.fail = false, this.pages = 1, this.asked});
 
   final List<Movie> movies;
   final bool fail;
+
+  /// Số trang có phim — trang sau đó trả rỗng.
+  final int pages;
+
+  /// Ghi lại từng trang bị hỏi, để bắt lượt gom cày trang vô ích.
+  final List<int>? asked;
 
   @override
   Future<List<Movie>> fetchMovies({
     required MovieFilter filter,
     int page = 1,
   }) async {
+    asked?.add(page);
     if (fail) throw const ApiException('site chết');
-    return page > 1 ? const [] : movies;
+    return page > pages ? const [] : movies;
   }
 
   @override
   Future<List<Movie>> searchMovies(String keyword, {int page = 1}) async =>
-      page > 1 ? const [] : movies;
+      page > pages ? const [] : movies;
   @override
-  Future<Movie> fetchMovieDetail(String id) async => Movie(id: id, slug: id, title: id);
+  Future<Movie> fetchMovieDetail(String id) async =>
+      Movie(id: id, slug: id, title: id);
   @override
   Future<List<Episode>> fetchEpisodes(String movieId) async => const [];
   @override
@@ -49,13 +57,15 @@ MovieSource fakeSource(
   required bool streams,
   List<Movie> movies = const [],
   bool fail = false,
+  int pages = 1,
+  List<int>? asked,
 }) => MovieSource(
   id: id,
   label: id,
   host: '$id.test',
   description: '',
   capabilities: SourceCapabilities(streams: streams),
-  build: () => _Fake(movies, fail: fail),
+  build: () => _Fake(movies, fail: fail, pages: pages, asked: asked),
 );
 
 Movie movie(
@@ -91,8 +101,9 @@ void main() {
 
     test('lệch một năm vẫn là một phim', () {
       expect(
-        MovieFingerprint.of(movie('Dune', year: 2021))
-            .matches(MovieFingerprint.of(movie('Dune', year: 2022))),
+        MovieFingerprint.of(
+          movie('Dune', year: 2021),
+        ).matches(MovieFingerprint.of(movie('Dune', year: 2022))),
         isTrue,
         reason: 'chiếu Nhật vs chiếu quốc tế lệch nhau là chuyện thường',
       );
@@ -100,16 +111,18 @@ void main() {
 
     test('lệch nhiều năm là hai phim khác nhau (bản làm lại)', () {
       expect(
-        MovieFingerprint.of(movie('Dune', year: 1984))
-            .matches(MovieFingerprint.of(movie('Dune', year: 2021))),
+        MovieFingerprint.of(
+          movie('Dune', year: 1984),
+        ).matches(MovieFingerprint.of(movie('Dune', year: 2021))),
         isFalse,
       );
     });
 
     test('nguồn không trả năm thì khớp với mọi năm', () {
       expect(
-        MovieFingerprint.of(movie('Dune', year: 0))
-            .matches(MovieFingerprint.of(movie('Dune', year: 2021))),
+        MovieFingerprint.of(
+          movie('Dune', year: 0),
+        ).matches(MovieFingerprint.of(movie('Dune', year: 2021))),
         isTrue,
       );
     });
@@ -122,10 +135,9 @@ void main() {
     bool onlyPlay(String id) => id == 'play';
 
     test('bản đại diện phải là nguồn XEM ĐƯỢC, không phải bản đầu', () {
-      final merged = MovieMerger(canStream: onlyPlay).take([
-        from('meta', 'Dune'),
-        from('play', 'Dune'),
-      ]).single;
+      final merged = MovieMerger(
+        canStream: onlyPlay,
+      ).take([from('meta', 'Dune'), from('play', 'Dune')]).single;
 
       expect(
         merged.sourceId,
@@ -154,8 +166,12 @@ void main() {
         backdrop: 'https://x/backdrop.jpg',
         episodeTotal: 12,
       ).withOrigin('meta');
-      final thin = Movie(id: 'p', slug: 'dune', title: 'Dune', year: 2024)
-          .withOrigin('play');
+      final thin = Movie(
+        id: 'p',
+        slug: 'dune',
+        title: 'Dune',
+        year: 2024,
+      ).withOrigin('play');
 
       final merged = MovieMerger(canStream: onlyPlay).take([rich, thin]).single;
 
@@ -175,9 +191,9 @@ void main() {
     });
 
     test('không requireStream (tìm kiếm) thì vẫn hiện phim chưa xem được', () {
-      final merged = MovieMerger(canStream: onlyPlay).take([
-        from('meta', 'Chỉ Có Metadata'),
-      ]);
+      final merged = MovieMerger(
+        canStream: onlyPlay,
+      ).take([from('meta', 'Chỉ Có Metadata')]);
 
       expect(
         merged,
@@ -256,6 +272,34 @@ void main() {
       expect(feed.scope.live, 1);
     });
 
+    test('hết nguồn phát là hết phim, không cày trang metadata', () async {
+      final metaPages = <int>[];
+      final feed = AggregatedMovies(
+        pool: pool,
+        sources: [
+          fakeSource('play', streams: true, movies: [movie('Xem Được')]),
+          // Jikan/Kitsu có cả nghìn trang, nhưng không phim nào của riêng
+          // chúng được lên trang chủ.
+          fakeSource(
+            'meta',
+            streams: false,
+            movies: [movie('Chỉ Metadata')],
+            pages: 1000,
+            asked: metaPages,
+          ),
+        ],
+        preferred: null,
+      ).listing(const MovieFilter());
+
+      expect((await feed.nextBatch()).map((m) => m.title), ['Xem Được']);
+      expect(await feed.nextBatch(), isEmpty, reason: 'nguồn phát đã cạn');
+      expect(
+        metaPages.length,
+        lessThan(5),
+        reason: 'cày nghìn trang metadata rồi vứt sạch = spinner quay cả phút',
+      );
+    });
+
     test('mọi phim đều gắn nguồn nó đến từ', () async {
       final sources = [
         fakeSource('play', streams: true, movies: [movie('A'), movie('B')]),
@@ -291,11 +335,7 @@ void main() {
           ],
         ),
         // Nguồn metadata hay thiếu ngày — không được vì thế mà biến mất.
-        fakeSource(
-          'b',
-          streams: true,
-          movies: [movie('b-1'), movie('b-2')],
-        ),
+        fakeSource('b', streams: true, movies: [movie('b-1'), movie('b-2')]),
       ];
 
       final list = await AggregatedMovies(

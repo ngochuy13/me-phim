@@ -18,12 +18,10 @@ class _Pages {
 
 PaginatedListController<String> _controller(
   PaginatedPageLoader<String> load, {
-  int pageSize = 2,
   bool dedup = true,
 }) {
   final c = PaginatedListController<String>(
     loadPage: load,
-    pageSize: pageSize,
     idOf: dedup ? (s) => s : null,
   );
   addTearDown(c.dispose);
@@ -31,33 +29,34 @@ PaginatedListController<String> _controller(
 }
 
 void main() {
-  test('nạp trang đầu rồi trang sau, cộng dồn theo thứ tự', () async {
-    final src = _Pages({
-      1: ['a', 'b'],
-      2: ['c', 'd'],
-      3: ['e'],
-    });
-    final c = _controller(src.load);
+  test(
+    'cộng dồn theo thứ tự; lượt ngắn chưa phải hết, lượt rỗng mới là hết',
+    () async {
+      // Lượt ngắn là chuyện thường: trang chủ gom đa nguồn lọc bỏ phim chưa xem
+      // được, lượt 24 phim thô còn lại 12. Từng coi "ngắn hơn 20" là hết nên lưới
+      // đóng dấu "— Đã hết 12 phim —" trong khi các nguồn còn cả kho.
+      final src = _Pages({
+        1: ['a', 'b'],
+        2: ['c'],
+      });
+      final c = _controller(src.load);
 
-    await c.loadMore();
-    expect(c.items, ['a', 'b']);
-    expect(c.hasMore, isTrue);
+      await c.loadMore();
+      await c.loadMore();
+      expect(c.items, ['a', 'b', 'c']);
+      expect(c.hasMore, isTrue);
 
-    await c.loadMore();
-    expect(c.items, ['a', 'b', 'c', 'd']);
+      await c.loadMore(); // trang 3 rỗng
+      expect(c.hasMore, isFalse);
 
-    // Trang ngắn hơn pageSize = tín hiệu "hết" duy nhất mà nguồn cho.
-    await c.loadMore();
-    expect(c.items, ['a', 'b', 'c', 'd', 'e']);
-    expect(c.hasMore, isFalse);
-
-    await c.loadMore();
-    expect(src.asked, [
-      1,
-      2,
-      3,
-    ], reason: 'hết rồi thì không hỏi thêm trang nữa');
-  });
+      await c.loadMore();
+      expect(src.asked, [
+        1,
+        2,
+        3,
+      ], reason: 'hết rồi thì không hỏi thêm trang nữa');
+    },
+  );
 
   test('mục trùng giữa hai trang chỉ hiện một lần', () async {
     final src = _Pages({
@@ -220,6 +219,12 @@ void main() {
     );
   });
 
+  test('kéo làm mới ra lượt ngắn vẫn còn tải tiếp', () async {
+    final c = _controller((page) async => ['x']);
+    await c.replaceFirstPage();
+    expect(c.hasMore, isTrue);
+  });
+
   test('replaceFirstPage ném lại lỗi để màn tự quyết hiện gì', () async {
     final c = _controller((page) async => throw StateError('hỏng'));
     c.primeFromCache(['a', 'b']);
@@ -233,10 +238,7 @@ void main() {
 
   test('notify sau khi dispose không ném assertion', () async {
     final gate = Completer<List<String>>();
-    final c = PaginatedListController<String>(
-      loadPage: (page) => gate.future,
-      pageSize: 2,
-    );
+    final c = PaginatedListController<String>(loadPage: (page) => gate.future);
 
     final pending = c.loadMore();
     c.dispose();

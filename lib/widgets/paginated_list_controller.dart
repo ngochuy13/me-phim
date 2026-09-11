@@ -25,10 +25,6 @@ class PaginatedListController<T> extends ChangeNotifier {
   /// null => không dedup; không thì bỏ phần tử trùng id.
   final Object? Function(T item)? idOf;
 
-  /// Trang trả về ít hơn ngần này coi như đã hết — nguồn phim trả 20 mục/trang
-  /// và không có tổng số, nên đây là tín hiệu "hết" duy nhất.
-  final int pageSize;
-
   final ScrollController scroll = ScrollController();
   final List<T> items = [];
   final Set<Object?> _seen = {};
@@ -50,7 +46,6 @@ class PaginatedListController<T> extends ChangeNotifier {
   PaginatedListController({
     required this.loadPage,
     this.idOf,
-    this.pageSize = 20,
     this.onPageLoaded,
     this.onFirstPageReplaced,
   });
@@ -135,9 +130,13 @@ class PaginatedListController<T> extends ChangeNotifier {
           ? list
           : list.where((x) => _seen.add(idOf!(x))).toList();
       items.addAll(fresh);
-      // Hết khi trang trả về ngắn hơn một trang đầy, hoặc không còn mục nào
-      // chưa thấy (nguồn quay vòng về trang đầu khi hết).
-      _hasMore = list.length >= pageSize && fresh.isNotEmpty;
+      // Hết khi lượt không mang về mục nào mới: rỗng, hoặc toàn mục đã thấy
+      // (nguồn quay vòng về trang đầu khi hết). **Không** suy "hết" từ lượt
+      // ngắn: controller không biết cỡ trang của nguồn (ophim 24, mamphim 20,
+      // nguồn metadata mỗi nơi một kiểu), còn trang chủ gom đa nguồn thì lượt
+      // nào cũng ngắn vì phim chưa xem được đã bị lọc bỏ — từng đóng dấu
+      // "Đã hết 12 phim" như thế.
+      _hasMore = fresh.isNotEmpty;
       _page++;
       _error = null;
       notifyListeners();
@@ -189,7 +188,7 @@ class PaginatedListController<T> extends ChangeNotifier {
       ..clear()
       ..addAll(idOf == null ? const <Object?>[] : list.map(idOf!));
     _page = 2;
-    _hasMore = list.length >= pageSize;
+    _hasMore = list.isNotEmpty;
     _error = null;
     _loading = false;
     notifyListeners();

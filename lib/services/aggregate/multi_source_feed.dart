@@ -46,6 +46,8 @@ class MultiSourceFeed {
        _lanes = [for (final s in sources) _Lane(s)],
        // ignore: prefer_initializing_formals — tham số public, field private
        _sortByDate = sortByDate,
+       // ignore: prefer_initializing_formals — tham số public, field private
+       _requireStream = requireStream,
        _merger = MovieMerger(
          preferredSourceId: preferred?.id,
          requireStream: requireStream,
@@ -70,6 +72,9 @@ class MultiSourceFeed {
   /// Sắp lượt vừa gom theo ngày cập nhật — xem [_applyDateOrder].
   final bool _sortByDate;
 
+  /// Chỉ phát phim có nguồn xem được — xem [exhausted].
+  final bool _requireStream;
+
   /// Số phim trả về mỗi lượt — đủ kín 2-3 màn hình mà không nạp thừa.
   static const int batchSize = 24;
 
@@ -92,9 +97,17 @@ class MultiSourceFeed {
     failed: _lanes.where((l) => l.failed).length,
   );
 
-  /// Đã vét sạch mọi nguồn chưa.
-  bool get exhausted =>
-      _lanes.every((l) => !l.live && l.buffer.isEmpty);
+  /// Đã vét sạch mọi nguồn còn đưa được phim lên màn chưa.
+  ///
+  /// Khi bật `requireStream` thì chỉ tính **nguồn phát**: phim metadata chỉ lọt
+  /// qua nhờ gộp với bản của một nguồn phát, nên nguồn phát cạn là hết phim —
+  /// dù Jikan còn cả nghìn trang. Tính cả nguồn metadata thì [nextBatch] cày hết
+  /// từng ấy trang rồi vứt sạch, spinner quay cả phút mới chịu báo hết.
+  bool get exhausted => _lanes.every((l) => l.drained || !_surfaces(l));
+
+  /// Nguồn này tự đưa được phim lên màn không (xem [exhausted]).
+  bool _surfaces(_Lane lane) =>
+      !_requireStream || lane.source.capabilities.streams;
 
   /// Bắt đầu lại từ đầu (kéo làm mới / đổi bộ lọc): xoá đệm, quên những phim
   /// đã phát, và cho các nguồn từng lỗi một cơ hội nữa.
@@ -163,15 +176,17 @@ class MultiSourceFeed {
         if (lane.live && lane.buffer.isEmpty) lane,
     ];
     for (var i = 0; i < hungry.length; i += _kConcurrency) {
-      final wave = hungry.sublist(i, math.min(i + _kConcurrency, hungry.length));
+      final wave = hungry.sublist(
+        i,
+        math.min(i + _kConcurrency, hungry.length),
+      );
       await Future.wait([for (final lane in wave) _fetchLane(lane)]);
       if (_buffered >= batchSize) return; // đủ kín màn, để dành nguồn sau
     }
   }
 
   /// Tổng số phim đang nằm trong đệm của mọi nguồn.
-  int get _buffered =>
-      _lanes.fold(0, (sum, lane) => sum + lane.buffer.length);
+  int get _buffered => _lanes.fold(0, (sum, lane) => sum + lane.buffer.length);
 
   /// Ghi nhận các phim đã hiện sẵn trên màn (dựng lại từ cache đĩa) là "đã
   /// phát", để lượt gom kế tiếp không đổ lại đúng những phim đó.
@@ -237,6 +252,9 @@ class _Lane {
   bool failed = false;
 
   bool get live => !done && !failed;
+
+  /// Không nạp thêm được và đệm đã rút sạch.
+  bool get drained => !live && buffer.isEmpty;
 
   void reset() {
     buffer.clear();
