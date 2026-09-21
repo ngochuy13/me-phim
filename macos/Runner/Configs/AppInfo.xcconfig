@@ -13,7 +13,7 @@
 PRODUCT_NAME = MePhim
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = com.mephim.mePhim
+PRODUCT_BUNDLE_IDENTIFIER = ai.autonomous.mephim
 
 // The copyright displayed in application information
 PRODUCT_COPYRIGHT = Copyright © 2026 com.mephim. All rights reserved.

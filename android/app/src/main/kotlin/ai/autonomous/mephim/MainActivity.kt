@@ -1,4 +1,4 @@
-package com.mephim.me_phim
+package ai.autonomous.mephim
 
 import io.flutter.embedding.android.FlutterActivity
 
