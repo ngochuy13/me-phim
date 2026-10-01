@@ -56,9 +56,9 @@
     },
     "legalNote": "Có free tier + gói trả phí (download limit); cần đăng ký để lấy API key",
     "status": "untested",
-    "lastCheckedAt": "2026-08-24",
+    "lastCheckedAt": "2026-09-30",
     "latencyMs": 0,
-    "notes": "Nguồn phụ đề VN lớn nhất. Chưa test được live vì mọi call cần API key (403 nếu thiếu). Chờ có key thì verify + đo latency. Đây là gap subtitle rõ nhất nếu cần phụ đề VN ngoài nguồn native."
+    "notes": "api.opensubtitles.com 301 (cần auth). Phụ đề Việt vẫn auth-gated, giữ untested."
   },
   {
     "id": "ophim",
@@ -269,5 +269,541 @@
     "latencyMs": 0,
     "inApp": false,
     "notes": "code 000 từ mạng test (không connect). Khác biệt về pháp lý (torrent) — cẩn trọng khi tích hợp."
+  },
+  {
+    "id": "nguonc",
+    "name": "NguonC",
+    "baseUrl": "https://phim.nguonc.com",
+    "docsUrl": "https://phim.nguonc.com/api-document",
+    "type": "api",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "movies": true,
+      "series": true,
+      "subtitleVi": true
+    },
+    "legalNote": "no-tos",
+    "status": "healthy",
+    "mirrorOf": null,
+    "foundVia": "WebSearch (ophim-alternative VN API)",
+    "lastCheckedAt": "2026-09-11",
+    "latencyMs": 860,
+    "inApp": false,
+    "endpointsTested": [
+      "GET /api/films/phim-moi-cap-nhat (list, phân trang)",
+      "GET /api/films/danh-sach/{slug} (browse)",
+      "GET /api/films/search?keyword= (search)",
+      "GET /api/films/quoc-gia/{slug} (filter)",
+      "GET /api/film/<slug> (detail + episodes + stream embed)"
+    ],
+    "notes": "Kho phim Việt khác hẳn ophim: engine riêng (github cktpro/movie-crawl-tool coi nguonc là định dạng crawler tách biệt với ophim), ảnh trên CDN riêng img.nguonc.com, ~33k items. API JSON sạch: list phân trang + search + detail. Detail có episodes đầy đủ (Vietsub + Lồng tiếng, 50 tập) với stream embed https://embed.streamc.xyz (verified 200). Không key. Có đủ metadata (thể loại, quốc gia, chất lượng, ngôn ngữ, đạo diễn, diễn viên). Đáng integrate — lấp khoản 'phim Việt có stream phát' mà các nguồn metadata (tvmaze/anilist/kitsu) không có."
+  },
+  {
+    "id": "topxx",
+    "name": "Topxx.vip",
+    "baseUrl": "https://topxx.vip/api/v1",
+    "docsUrl": "https://topxx.vip/api",
+    "type": "api",
+    "auth": "none",
+    "pricing": "freemium",
+    "coverage": {
+      "vietnamese": true,
+      "movies": true,
+      "series": false,
+      "subtitleVi": true
+    },
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "WebSearch (topxx.vip phim API)",
+    "lastCheckedAt": "2026-09-11",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "API Laravel public (X-API-Key optional), JSON phân trang, Backblaze CDN. NHƯNG nội dung sample là clip ngắn người lớn (vh- prefix vidhub, 'Kiếp làm thuê... sếp nữ xả stress', 3 min FHD) → không phù hợp app phim thông thường, thể loại không bổ sung gì cho catalog mainstream. Loại (cửa 4)."
+  },
+  {
+    "id": "phimapi_net",
+    "name": "phimapi.net",
+    "baseUrl": "https://phimapi.net",
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "movies": true,
+      "series": true,
+      "subtitleVi": true
+    },
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "WebSearch (ophim-alternative)",
+    "lastCheckedAt": "2026-09-11",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Next.js SPA — mọi nội dung dựng bằng JS, không SSR JSON API truy cập được. Fail cửa 5 (JS-render)."
+  },
+  {
+    "id": "kinois",
+    "name": "kino.is",
+    "baseUrl": "https://kino.is",
+    "type": "api",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "movies": true,
+      "series": true,
+      "subtitleVi": false
+    },
+    "legalNote": "open data (Content-Signal: search=yes, ai-input=yes), reading free, không auth; viết (review/rate) cần register",
+    "status": "untested",
+    "mirrorOf": null,
+    "foundVia": "WebSearch (keyless film catalog multi-lang)",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Retry vẫn 522 (Cloudflare connection timeout, 19.6s) — env block. Giữ untested."
+  },
+  {
+    "id": "phimmoichill",
+    "name": "Phimmoichill",
+    "baseUrl": "https://phimmoichillk.net",
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "movies": true,
+      "series": true,
+      "subtitleVi": true
+    },
+    "legalNote": "no-tos (site cộng đồng)",
+    "status": "untested",
+    "mirrorOf": null,
+    "foundVia": "WebSearch (cloudstream PhimmoichillProvider)",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "phimmoichillk.net 000; redirect phimmoichill.net → phimmoichill.ai cũng 000. Env block. Giữ untested."
+  },
+  {
+    "id": "xemphimviet",
+    "name": "Xem Phim Việt",
+    "baseUrl": "https://xemphimviet.com",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "movies": false,
+      "series": false,
+      "subtitleVi": false
+    },
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "WebSearch (phim Việt)",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 567,
+    "inApp": false,
+    "notes": "Root 200 nhưng body chỉ 114B với script `window.location.href=\"/lander\"` — ad-stub (pattern mtrey/thichtruyen/kamicomi). Không phải catalog phim thật → loại cửa 4/5."
+  },
+  {
+    "id": "animevsub",
+    "name": "AnimeVsub",
+    "baseUrl": "https://animevsub.tv",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "movies": false,
+      "series": false,
+      "subtitleVi": false
+    },
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "WebSearch (anime Việt sub)",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "302 → ww80.animevsub.tv?subid1=... (redirect ad-tracking) rồi body 0/JS-render, không trích được danh sách SSR. Cửa 5 (JS-render + redirect tracking) → loại."
+  },
+  {
+    "id": "itunes-movie",
+    "name": "itunes-movie",
+    "baseUrl": "https://itunes.apple.com",
+    "type": "catalog",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": false,
+      "items": 0,
+      "note": ""
+    },
+    "endpointsTested": [
+      "GET /search?term=X&entity=movie",
+      "GET /lookup?id=X&entity=movie"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "iTunes Search API (me-podcast có in-app)",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "iTunes entity=movie/tvShow giờ trả resultCount:0 trên mọi storefront (US/VN) — Apple đã gỡ phim/TV khỏi search/lookup công khai (song/album/podcast vẫn OK). Không dùng được cho metadata phim, cửa 1."
+  },
+  {
+    "id": "justwatch",
+    "name": "justwatch",
+    "baseUrl": "https://apis.justwatch.com/graphql",
+    "type": "api",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "endpointsTested": [
+      "POST /graphql"
+    ],
+    "legalNote": "no-tos",
+    "status": "untested",
+    "mirrorOf": null,
+    "foundVia": "metadata streaming-availability keyless",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "JustWatch GraphQL phản hồi (kể cả lỗi schema = có truy cập) NHƯNG introspection bị tắt + schema phức tạp (MovieOrShow/Node), cần dò field thủ công nhiều request. Có country VN + availability. Đáng retry khi có hướng field chuẩn. Giữ untested."
+  },
+  {
+    "id": "motphimtv",
+    "name": "motphimtv",
+    "baseUrl": "https://motphimtv.com",
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "endpointsTested": [
+      "GET /"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "WebSearch",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "title \"motphimtv.com for sale | Spaceship.com\" → domain rao bán/parked, không phải kho. Cửa 4."
+  },
+  {
+    "id": "subdl",
+    "name": "subdl",
+    "baseUrl": "https://api.subdl.com/api/v1",
+    "type": "api",
+    "auth": "api-key",
+    "pricing": "freemium",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": ""
+    },
+    "endpointsTested": [
+      "GET /subtitles?movie=X"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "phụ đề VN keyless",
+    "lastCheckedAt": "2026-09-30",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "403 not_authorized (cần API key). Không keyless, cửa 5."
+  },
+  {
+    "id": "moveek",
+    "name": "Moveek",
+    "baseUrl": "https://moveek.com",
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": "lịch chiếu + review + now-playing VN"
+    },
+    "endpointsTested": [
+      "GET /dang-chieu/",
+      "GET /lich-chieu/",
+      "GET /movie/<id>/"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "WebSearch",
+    "lastCheckedAt": "2026-10-01",
+    "latencyMs": 605,
+    "inApp": false,
+    "notes": "Nguồn VN distinct thật (Next.js SSR, CDN cdn.moveek.com, không phải ophim): /dang-chieu list + /lich-chieu showtimes + /movie/<id> detail đầy đủ metadata/poster/review. NHƯNG chỉ có trailer YouTube, KHÔNG có m3u8/embed/episode stream → cửa 1 thiếu nội dung phát được, như omdb/episodate đã có sẵn trong app. Không duyệt làm nguồn mới."
+  },
+  {
+    "id": "rt_api",
+    "name": "rt-api (Rotten Tomatoes)",
+    "baseUrl": "https://rt-api-jade.vercel.app",
+    "type": "api",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": false,
+      "items": 0,
+      "note": ""
+    },
+    "endpointsTested": [
+      "GET /api/rotten-tomatoes?movie=Inception"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "WebSearch",
+    "lastCheckedAt": "2026-10-01",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "402 'Payment required / DEPLOYMENT_DISABLED' — Vercel deployment bị disable → chết, cửa 1."
+  },
+  {
+    "id": "freemoviedata",
+    "name": "FreeMovieData",
+    "baseUrl": "https://www.freemoviedata.com",
+    "type": "api",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": false,
+      "items": 0,
+      "note": "TMDb proxy"
+    },
+    "endpointsTested": [
+      "GET /"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "WebSearch",
+    "lastCheckedAt": "2026-10-01",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "403 nginx 'Forbidden' (bot-block / service discontinued) → cửa 1. Là proxy TMDb (source gốc đã nằm trong app)."
+  },
+  {
+    "id": "reefapi",
+    "name": "ReefAPI IMDb",
+    "baseUrl": "https://api.reefapi.com",
+    "type": "api",
+    "auth": "api-key",
+    "pricing": "freemium",
+    "coverage": {
+      "vietnamese": false,
+      "items": 0,
+      "note": "IMDb live JSON"
+    },
+    "endpointsTested": [
+      "GET /imdb/v1/search"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "WebSearch",
+    "lastCheckedAt": "2026-10-01",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Root 200 nhưng mọi action cần header x-api-key → cửa 5 (auth-gated)."
+  },
+  {
+    "id": "dlmv",
+    "name": "dlmv.ir (IMDb dataset)",
+    "baseUrl": "https://api.dlmv.ir",
+    "type": "api",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": false,
+      "items": 0,
+      "note": "IMDb dataset"
+    },
+    "endpointsTested": [
+      "GET /api/basics/?code=tt0133093"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "WebSearch",
+    "lastCheckedAt": "2026-10-01",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "000 từ env (không connect) — như IMDbOT/dlmv đều fail, ghi nhận đã thử, giữ untested nếu cần. Đánh dấu rejected vì lặp lại 000 nhiều lượt."
+  },
+  {
+    "id": "vphim",
+    "name": "VePhim (aggregator)",
+    "baseUrl": "https://github.com/vuotnh/vphim",
+    "type": "api",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": "project open-source"
+    },
+    "endpointsTested": [
+      "(GitHub repo không có API public host)"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "WebSearch",
+    "lastCheckedAt": "2026-10-01",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Là dự án GitHub (NestJS+GraphQL) không có public CDN/API host đứng lập để gọi — cần tự self-host, không phải nguồn crawl/app dùng trực tiếp. Loại cửa 1 (không host)."
+  },
+  {
+    "id": "apiyhzy",
+    "name": "AIYHZ MacCMS VOD",
+    "baseUrl": "https://m3u8.apiyhzy.com/api.php/provide/vod",
+    "docsUrl": null,
+    "type": "api",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": false,
+      "items": 103389,
+      "note": "MacCMS VOD resource, full tiếng Trung (国产剧/动漫), m3u8 stream thật"
+    },
+    "endpointsTested": [
+      "GET /api.php/provide/vod?ac=list&pg=1",
+      "GET /api.php/provide/vod?ac=detail&pg=1",
+      "GET /api.php/provide/vod?ac=detail&wd=phim"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "WebSearch MacCMS VOD API + probe",
+    "lastCheckedAt": "2026-10-01",
+    "latencyMs": 650,
+    "inApp": false,
+    "notes": "API MacCMS VOD chuẩn: list 200 (20/page, total 103389), detail 200 (vod_play_url -> m3u8 thật https://vod12.wgslsw.com/.../index.m3u8), search 200. Kỹ thuật đủ cửa 1. NHƯNG toàn bộ nội dung tiếng Trung (type 国产剧/国产动漫/电影), search 'phim' trả 0 kết quả, không phụ đề/subtitle tiếng Việt -> cửa 4 (không bổ sung gì cho app hướng khán giả Việt; app cần phim Vietsub/thuyết minh). Loại cửa 4, không đếm."
+  },
+  {
+    "id": "motchill",
+    "name": "MotChill",
+    "baseUrl": "https://motchill.social",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": "Web phim VN"
+    },
+    "endpointsTested": [
+      "GET /"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": "ophim",
+    "foundVia": "WebSearch",
+    "lastCheckedAt": "2026-10-01",
+    "latencyMs": 400,
+    "inApp": false,
+    "notes": "Engine ophim (grep thấy 'ophim' 40 lần trong home) -> mirror họ ophim đã có in-app. cửa 2."
+  },
+  {
+    "id": "ghienphim",
+    "name": "GhienPhim",
+    "baseUrl": "https://ghienphim.cam",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": "Web phim VN"
+    },
+    "endpointsTested": [
+      "GET /"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": "ophim",
+    "foundVia": "WebSearch",
+    "lastCheckedAt": "2026-10-01",
+    "latencyMs": 400,
+    "inApp": false,
+    "notes": "Engine ophim (38 lần) -> mirror họ ophim, cửa 2."
+  },
+  {
+    "id": "motphim",
+    "name": "MotPhim",
+    "baseUrl": "https://motphim.it.com",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": "Web phim VN"
+    },
+    "endpointsTested": [
+      "GET /"
+    ],
+    "legalNote": "no-tos",
+    "status": "rejected",
+    "mirrorOf": "ophim",
+    "foundVia": "WebSearch",
+    "lastCheckedAt": "2026-10-01",
+    "latencyMs": 400,
+    "inApp": false,
+    "notes": "Engine ophim (38 lần) -> mirror họ ophim, cửa 2."
+  },
+  {
+    "id": "vuaphim500",
+    "name": "VuaPhim / 500Phim",
+    "baseUrl": "https://www.500phim.net",
+    "docsUrl": null,
+    "type": "scrape",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 0,
+      "note": "Web phim VN, Next.js RSC"
+    },
+    "endpointsTested": [
+      "GET /",
+      "GET /phim/doi-chung"
+    ],
+    "legalNote": "no-tos",
+    "status": "untested",
+    "mirrorOf": null,
+    "foundVia": "WebSearch + redirect vuaphim.me",
+    "lastCheckedAt": "2026-10-01",
+    "latencyMs": 600,
+    "inApp": false,
+    "notes": "vuaphim.me 301 -> 500phim.net. Engine Next.js (161 'next', __NEXT_DATA__ absent). Home SSR 200 (560KB), detail /phim/doi-chung SSR 200 (190KB, có JSON-LD đầy đủ metadata + 'episodes'/'server' config + cast/diễn viên/thể loại/HD Lồng Tiếng). NHƯNG URL m3u8/embed stream KHÔNG có trong HTML tĩnh (0 kết quả) -> stream resolve client-side qua RSC/JS. Cửa 1 chưa lấy được stream trực tiếp, nghi cửa 5 (JS-rendered). Kho VN engine riêng (khác ophim) đáng chú ý nhưng giữ untested, cần xác nhận stream qua API/RSC."
   }
 ]
