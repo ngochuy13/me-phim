@@ -1,3 +1,4 @@
+import '../../models/category.dart';
 import '../api_types.dart';
 
 /// Những gì một nguồn phim **làm được**, khai báo một lần thay vì rải cờ
@@ -61,4 +62,42 @@ class SourceCapabilities {
       yearFilter ||
       typeFilter ||
       sorts.length > 1;
+}
+
+/// Gộp khả năng của **một nhóm nguồn** gom chung (trang chủ): điều khiển nào
+/// hiện ra khi *có nguồn nào đó* làm được — nguồn không hiểu bộ lọc sẽ tự bị
+/// `SourceFilterResolver` loại khỏi lượt gom, không làm hỏng kết quả.
+extension SourceCapabilitiesUnion on SourceCapabilities {
+  static SourceCapabilities of(Iterable<SourceCapabilities> all) {
+    final list = all.toList();
+    bool any(bool Function(SourceCapabilities c) flag) => list.any(flag);
+    return SourceCapabilities(
+      streams: any((c) => c.streams),
+      search: any((c) => c.search),
+      hasSeries: any((c) => c.hasSeries),
+      typeFilter: any((c) => c.typeFilter),
+      categoryFilter: any((c) => c.categoryFilter),
+      countryFilter: any((c) => c.countryFilter),
+      yearFilter: any((c) => c.yearFilter),
+      // Giữ thứ tự chuẩn của enum để thanh lọc không nhảy chỗ theo nguồn.
+      sorts: [
+        for (final s in SortOption.values)
+          if (list.any((c) => c.sorts.contains(s))) s,
+      ],
+      dubVi: any((c) => c.dubVi),
+      subtitleVi: any((c) => c.subtitleVi),
+    );
+  }
+}
+
+/// Bộ lọc thu về phần [can] làm được — đổi phạm vi nguồn (vd chọn riêng một
+/// nguồn AI chỉ sắp được "mới cập nhật") mà giữ lọc cũ là ra lưới trống.
+extension MovieFilterSupport on MovieFilter {
+  MovieFilter supportedBy(SourceCapabilities can) => MovieFilter(
+    sort: can.sorts.contains(sort) ? sort : SortOption.latest,
+    category: can.categoryFilter ? category : kAllCategories,
+    country: can.countryFilter ? country : kAllCountries,
+    year: can.yearFilter ? year : 0,
+    type: can.typeFilter ? type : 0,
+  );
 }

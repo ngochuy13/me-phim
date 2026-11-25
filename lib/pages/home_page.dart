@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/category.dart';
 import '../models/movie.dart';
 import '../services/aggregate/aggregated_movies.dart';
+import '../services/aggregate/home_scope.dart';
 import '../services/aggregate/multi_source_feed.dart';
 import '../services/aggregate/source_api_pool.dart';
 import '../services/feed_cache.dart';
@@ -15,6 +16,7 @@ import '../widgets/movie_hero_carousel.dart';
 import '../widgets/movie_poster_grid.dart';
 import '../widgets/paginated_list_controller.dart';
 import '../widgets/pill_choice.dart';
+import '../widgets/source_menu_pill.dart';
 import '../widgets/status_views.dart';
 import 'detail_page.dart';
 import 'search_page.dart';
@@ -52,19 +54,45 @@ class _HomePageState extends State<HomePage> {
   /// Các nguồn tham gia lượt gom. Không phải `final`: khung app giữ trang chủ
   /// sống trong `IndexedStack`, nên bật/tắt nguồn ở tab Nguồn **không** dựng
   /// lại màn này — phải tự nghe [Prefs.activeSourcesRevision].
-  late List<MovieSource> _sources = widget.prefs.feedSources;
+  late HomeScope _homeScope = _scopeFor(widget.prefs.homeSourceId);
   late AggregatedMovies _aggregated = _buildAggregated();
   late MultiSourceFeed _feed = _aggregated.listing(_filter);
 
+  HomeScope _scopeFor(String onlyId) => HomeScope(
+    active: widget.prefs.activeSources,
+    mixed: widget.prefs.feedSources,
+    onlyId: onlyId,
+  );
+
+  /// Khả năng của **nhóm nguồn đang gom**, không phải của mỗi nguồn chính —
+  /// điều khiển lọc hiện khi có nguồn nào đó làm được.
+  SourceCapabilities get _can => _homeScope.can;
+
   AggregatedMovies _buildAggregated() => AggregatedMovies(
     pool: widget.pool,
-    sources: _sources,
+    sources: _homeScope.feed,
     preferred: widget.api.source,
   );
 
+  /// Dựng lại lượt gom sau khi phạm vi nguồn hoặc bộ lọc đổi. Gọi trong
+  /// `setState`. Feed chụp bộ lọc lúc dựng, nên đổi lọc mà không dựng lại là
+  /// lưới vẫn chạy theo lọc cũ.
+  void _rescope(HomeScope scope, MovieFilter filter) {
+    if (scope.only != _homeScope.only) {
+      // Danh mục của nguồn cũ -> chọn vào là ra lưới rỗng; chờ bộ mới.
+      _categories = const [];
+      _countries = const [];
+    }
+    _homeScope = scope;
+    _filter = filter.supportedBy(scope.can);
+    _aggregated = _buildAggregated();
+    _feed = _aggregated.listing(_filter);
+  }
+
   /// Khoá cache phụ thuộc tập nguồn đang bật — tắt một nguồn là trang chủ khác
   /// hẳn, không được lấy lại bản chụp của tập nguồn cũ.
-  String get _scope => FeedCache.scopeKey([for (final s in _sources) s.id]);
+  String get _cacheKey =>
+      FeedCache.scopeKey([for (final s in _homeScope.feed) s.id]);
 
   MovieFilter _filter = MovieFilter();
   List<Category> _categories = const [];
@@ -91,7 +119,7 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
-    _filter = widget.prefs.filter;
+    _filter = widget.prefs.filter.supportedBy(_can);
     _list = PaginatedListController<Movie>(
       loadPage: _loadBatch,
       // Cùng một id ở hai nguồn là hai phim khác nhau -> khoá dedup phải kèm
@@ -122,6 +150,8 @@ class _HomePageState extends State<HomePage> {
 
   void _onSourceChanged() {
     setState(() {
+      // Nguồn chính luôn nằm trong nhóm gom + là nguồn ưu tiên khi gộp trùng.
+      _rescope(_scopeFor(_homeScope.only?.id ?? ''), _filter);
       _loading = true;
       _error = null;
       _heroReady = false;
@@ -143,11 +173,11 @@ class _HomePageState extends State<HomePage> {
   void _onActiveSourcesChanged() {
     if (!mounted) return;
     setState(() {
-      _sources = widget.prefs.feedSources;
-      _aggregated = _buildAggregated();
-      _feed = _aggregated.listing(_filter);
+      // Tắt đúng nguồn đang lọc -> HomeScope tự về "Tất cả".
+      _rescope(_scopeFor(_homeScope.only?.id ?? ''), _filter);
     });
     _load(initial: true);
+    _loadFacets();
     _loadHero();
   }
 
@@ -155,7 +185,7 @@ class _HomePageState extends State<HomePage> {
   /// sắp xếp được kiểu này thì bỏ qua; lỗi mạng nuốt im — banner là phụ.
   Future<void> _loadHero() async {
     const heroFilter = MovieFilter(sort: SortOption.mostViewed);
-    final canSort = _sources.any(
+    final canSort = _homeScope.feed.any(
       (s) => s.capabilities.sorts.contains(SortOption.mostViewed),
     );
     if (!canSort) return;
@@ -175,19 +205,26 @@ class _HomePageState extends State<HomePage> {
   /// Nạp danh sách thể loại + quốc gia cho thanh lọc (thanh ẩn nếu tải lỗi).
   /// Quốc gia tách riêng vì nó chạy chậm hơn và lỗi của nó không được làm hỏng
   /// lưới; lỗi mạng thì ẩn — lưới vẫn chạy.
+  ///
+  /// Đang lọc riêng một nguồn thì lấy đúng danh mục của nguồn đó — menu liệt kê
+  /// thể loại nguồn ấy không có thì chọn vào là ra lưới rỗng.
   Future<void> _loadFacets() async {
+    final only = _homeScope.only;
+    final api = only == null ? widget.api : widget.pool.forSource(only);
+    // Người dùng đổi nguồn trong lúc chờ -> danh mục này hết đúng.
+    bool stale() => !mounted || only != _homeScope.only;
     try {
-      if (widget.api.can.categoryFilter) {
-        final c = await widget.api.fetchCategories();
-        if (mounted) setState(() => _categories = c);
+      if (api.can.categoryFilter) {
+        final c = await api.fetchCategories();
+        if (!stale()) setState(() => _categories = c);
       }
     } catch (_) {
       // Thanh lọc ẩn đi khi không tải được là chấp nhận được; lưới vẫn chạy.
     }
     try {
-      if (widget.api.can.countryFilter) {
-        final c = await widget.api.fetchCountries();
-        if (mounted) setState(() => _countries = c);
+      if (api.can.countryFilter) {
+        final c = await api.fetchCountries();
+        if (!stale()) setState(() => _countries = c);
       }
     } catch (_) {
       // Ẩn control quốc gia khi không tải được là chấp nhận được.
@@ -200,7 +237,7 @@ class _HomePageState extends State<HomePage> {
     // ảnh khi chỉ đổi lọc trong phiên.
     if (initial && _list.isEmpty) {
       final cached = widget.prefs.feedCache.read(
-        sourceId: _scope,
+        sourceId: _cacheKey,
         filter: _filter,
       );
       if (cached != null && cached.isNotEmpty) {
@@ -217,7 +254,7 @@ class _HomePageState extends State<HomePage> {
       await _list.loadMore();
       if (!mounted) return;
       widget.prefs.feedCache.save(
-        sourceId: _scope,
+        sourceId: _cacheKey,
         filter: _filter,
         movies: _list.items,
       );
@@ -252,7 +289,7 @@ class _HomePageState extends State<HomePage> {
       await _list.replaceFirstPage();
       if (!mounted) return;
       widget.prefs.feedCache.save(
-        sourceId: _scope,
+        sourceId: _cacheKey,
         filter: _filter,
         movies: _list.items,
       );
@@ -274,15 +311,29 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  void _applyFilter(MovieFilter f) {
+  /// Lối vào chung của mọi thao tác lọc: đổi nguồn và/hoặc bộ lọc trong **một**
+  /// lượt tải — "Bỏ lọc" đổi cả hai mà tải hai lần là nháy lưới.
+  void _applyScope(MovieSource? source, MovieFilter f) {
+    final sourceChanged = source != _homeScope.only;
     setState(() {
-      _filter = f;
+      _rescope(_homeScope.select(source), f);
       _loading = true;
       _error = null;
+      if (sourceChanged) {
+        _heroReady = false;
+        _hero = const [];
+      }
     });
-    widget.prefs.saveFilter(f);
+    widget.prefs.saveFilter(_filter);
+    if (sourceChanged) {
+      widget.prefs.saveHomeSourceId(source?.id ?? '');
+      _loadFacets();
+      _loadHero();
+    }
     _load(initial: true);
   }
+
+  void _applyFilter(MovieFilter f) => _applyScope(_homeScope.only, f);
 
   // ----- Bộ lọc đang áp -----
 
@@ -294,7 +345,10 @@ class _HomePageState extends State<HomePage> {
   /// thì phải xoá sạch rồi chọn lại thể loại + loại phim từ đầu.
   List<({String label, VoidCallback clear})> _activeFilters() {
     final f = _filter;
+    final only = _homeScope.only;
     return [
+      // Nguồn đứng đầu vì nó giới hạn mạnh nhất.
+      if (only != null) (label: only.label, clear: () => _applyScope(null, f)),
       if (f.sort != _defaults.sort)
         (
           label: f.sort.label,
@@ -326,7 +380,7 @@ class _HomePageState extends State<HomePage> {
     ];
   }
 
-  void _clearAllFilters() => _applyFilter(MovieFilter());
+  void _clearAllFilters() => _applyScope(null, MovieFilter());
 
   // ----- Thanh lọc -----
 
@@ -343,7 +397,7 @@ class _HomePageState extends State<HomePage> {
   ];
 
   List<Widget> _sortPills() => [
-    for (final s in widget.api.can.sorts)
+    for (final s in _can.sorts)
       PillChoice(
         label: s.label,
         selected: _filter.sort == s,
@@ -567,6 +621,8 @@ class _HomePageState extends State<HomePage> {
   /// app chỉ đọc mỗi nguồn đang chọn, và mỗi lần vài nguồn chết lại tưởng app
   /// hỏng. Đây cũng là chỗ giải thích khi bộ lọc làm rụng bớt nguồn.
   String _scopeLabel() {
+    final only = _homeScope.only;
+    if (only != null) return 'Chỉ nguồn ${only.label}';
     final scope = _feed.scope;
     if (scope.degraded) {
       return 'Gom từ ${scope.live}/${scope.total} nguồn · '
@@ -663,7 +719,7 @@ class _HomePageState extends State<HomePage> {
     if (_loading) {
       return Column(
         children: [
-          if (widget.api.can.hasAnyFilter) _filterBar(),
+          if (_showFilterBar) _filterBar(),
           const Expanded(child: MoviePosterGridPlaceholder(topPadding: 8)),
         ],
       );
@@ -674,7 +730,7 @@ class _HomePageState extends State<HomePage> {
     if (_list.isEmpty) {
       return Column(
         children: [
-          if (widget.api.can.hasAnyFilter) _filterBar(),
+          if (_showFilterBar) _filterBar(),
           Expanded(
             child: EmptyView(
               icon: Icons.movie_filter_outlined,
@@ -703,7 +759,7 @@ class _HomePageState extends State<HomePage> {
             slivers: [
               // Thanh lọc ghim lại: cuộn tới phim thứ 60 mà muốn đổi thể loại
               // thì không phải cuộn ngược lên đầu.
-              if (widget.api.can.hasAnyFilter)
+              if (_showFilterBar)
                 SliverPersistentHeader(
                   pinned: true,
                   delegate: _FilterBarDelegate(
@@ -739,8 +795,12 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  /// Thanh lọc có gì để hiện: menu Nguồn (khi có hơn một nguồn để chọn) hoặc
+  /// bất kỳ điều khiển lọc nào nhóm nguồn đang gom làm được.
+  bool get _showFilterBar => _homeScope.choices.length > 1 || _can.hasAnyFilter;
+
   Widget _filterBar() {
-    final can = widget.api.can;
+    final can = _can;
     return Container(
       color: context.palette.windowBg,
       alignment: Alignment.centerLeft,
@@ -750,6 +810,12 @@ class _HomePageState extends State<HomePage> {
           vertical: AppSpace.normal,
         ),
         children: [
+          if (_homeScope.choices.length > 1)
+            SourceMenuPill(
+              choices: _homeScope.choices,
+              only: _homeScope.only,
+              onSelected: (s) => _applyScope(s, _filter),
+            ),
           if (can.sorts.length > 1) ..._sortPills(),
           if (can.typeFilter) ..._typePills(),
           if (can.categoryFilter && _categories.isNotEmpty) ..._genrePills(),

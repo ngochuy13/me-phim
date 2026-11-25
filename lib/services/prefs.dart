@@ -28,6 +28,7 @@ class Prefs {
   static const _kCountryName = 'filter_country_name';
   static const _kYear = 'filter_year';
   static const _kType = 'filter_type';
+  static const _kHomeSource = 'home_source';
   static const _kPlaybackRate = 'playback_rate';
   static const _kAutoplayNext = 'autoplay_next';
   static const _kHiddenSources = 'hidden_sources';
@@ -220,6 +221,14 @@ class Prefs {
     year: _sp.getInt(_kYear) ?? 0,
     type: _sp.getInt(_kType) ?? 0,
   );
+
+  /// Nguồn duy nhất trang chủ đang lọc theo; rỗng = gom mọi nguồn.
+  ///
+  /// Tách khỏi [filter] vì `MovieFilter` đi thẳng xuống từng nguồn, còn "chỉ
+  /// nguồn nào" là chuyện của lớp gom — nguồn không cần biết.
+  String get homeSourceId => _sp.getString(_kHomeSource) ?? '';
+
+  Future<void> saveHomeSourceId(String id) => _sp.setString(_kHomeSource, id);
 
   Future<void> saveFilter(MovieFilter f) async {
     await _sp.setString(_kSort, f.sort.name);
