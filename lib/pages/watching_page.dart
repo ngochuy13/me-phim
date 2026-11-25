@@ -449,15 +449,14 @@ class _WatchingPageState extends State<WatchingPage> with RouteAware {
     _markSeen(w);
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) =>
-            DetailPage(
-              // Danh sách "Đang xem" gom mọi nguồn — mở bằng đúng nguồn của
-              // bản ghi, không phải nguồn đang chọn.
-              api: widget.pool.of(w.source),
-              pool: widget.pool,
-              prefs: widget.prefs,
-              movie: w.movie.withOrigin(w.source),
-            ),
+        builder: (_) => DetailPage(
+          // Danh sách "Đang xem" gom mọi nguồn — mở bằng đúng nguồn của
+          // bản ghi, không phải nguồn đang chọn.
+          api: widget.pool.of(w.source),
+          pool: widget.pool,
+          prefs: widget.prefs,
+          movie: w.movie.withOrigin(w.source),
+        ),
       ),
     );
   }

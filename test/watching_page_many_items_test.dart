@@ -43,7 +43,13 @@ void main() {
 
     final a = SourceRegistry.all[0].id;
     final b = SourceRegistry.all[3].id;
-    for (final (src, id) in [(a, '1'), (a, '2'), (b, '3'), (b, '4'), (a, '5')]) {
+    for (final (src, id) in [
+      (a, '1'),
+      (a, '2'),
+      (b, '3'),
+      (b, '4'),
+      (a, '5'),
+    ]) {
       await _record(prefs, src, id);
     }
 

@@ -178,9 +178,9 @@ class _DetailPageState extends State<DetailPage> {
   /// mà phải bấm năm lần mới thoát được trang phim là hỏng điều hướng.
   void _openMirror(Movie picked) {
     final siblings = <Movie>[
-      _movie.withOrigin(_movie.sourceId.isEmpty
-          ? widget.api.source.id
-          : _movie.sourceId),
+      _movie.withOrigin(
+        _movie.sourceId.isEmpty ? widget.api.source.id : _movie.sourceId,
+      ),
       for (final other in _movie.mirrors)
         if (other.sourceId != picked.sourceId) other,
     ];

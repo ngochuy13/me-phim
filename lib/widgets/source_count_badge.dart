@@ -18,7 +18,11 @@ class SourceCountBadge extends StatelessWidget {
   /// Nền mờ để đọc được khi nằm đè lên poster.
   final bool onCover;
 
-  const SourceCountBadge({super.key, required this.count, this.onCover = false});
+  const SourceCountBadge({
+    super.key,
+    required this.count,
+    this.onCover = false,
+  });
 
   @override
   Widget build(BuildContext context) {

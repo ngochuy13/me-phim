@@ -178,13 +178,12 @@ class _CategoryMoviesPageState extends State<CategoryMoviesPage> {
   void _openDetail(Movie movie) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) =>
-            DetailPage(
-              api: widget.pool.of(movie.sourceId),
-              pool: widget.pool,
-              prefs: widget.prefs,
-              movie: movie,
-            ),
+        builder: (_) => DetailPage(
+          api: widget.pool.of(movie.sourceId),
+          pool: widget.pool,
+          prefs: widget.prefs,
+          movie: movie,
+        ),
       ),
     );
   }
