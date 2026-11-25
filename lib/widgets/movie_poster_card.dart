@@ -16,6 +16,10 @@ class MoviePosterCard extends StatelessWidget {
   final VoidCallback? onTap;
   final double width;
 
+  /// Khoảng hở giữa poster và tên phim — lưới cộng đúng số này khi tính chiều
+  /// cao ô (`MovieGridLayout.delegate`).
+  static const double captionGap = 6;
+
   const MoviePosterCard({
     super.key,
     required this.movie,
@@ -78,7 +82,7 @@ class MoviePosterCard extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: captionGap),
           _text(movie.title, style: Theme.of(context).textTheme.bodyMedium),
           if (movie.yearLabel.isNotEmpty)
             _text(

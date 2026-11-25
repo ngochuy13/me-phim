@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/movie.dart';
 import '../services/movie_api.dart';
 import 'movie_poster_card.dart';
+import 'movie_poster_grid.dart';
 
 /// Dải phim liên quan ở trang chi tiết — "cùng thể loại với phim đang xem".
 ///
@@ -27,10 +28,6 @@ class RelatedMovies extends StatefulWidget {
 
 class _RelatedMoviesState extends State<RelatedMovies> {
   static const double _cardWidth = 120;
-
-  /// Khối chữ dưới bìa (tên 2 dòng + năm/ngôn ngữ). Là hằng để cộng vào chiều
-  /// cao hàng; nhân với textScaler khi build để phóng chữ không tràn (D8).
-  static const double _textBlock = 52;
 
   List<Movie> _movies = const [];
   int _gen = 0;
@@ -83,10 +80,8 @@ class _RelatedMoviesState extends State<RelatedMovies> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     if (_movies.isEmpty) return const SizedBox.shrink();
-    // Chiều cao hàng = bìa 2:3 + khối chữ, khối chữ co giãn theo cỡ chữ hệ thống.
-    final rowHeight =
-        _cardWidth * 3 / 2 +
-        _textBlock * MediaQuery.textScalerOf(context).scale(1);
+    // Cùng công thức với ô lưới: bìa 2:3 + chữ đo theo cỡ chữ hệ thống.
+    final rowHeight = MovieGridLayout.cardHeight(context, _cardWidth);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

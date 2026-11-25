@@ -12,7 +12,6 @@ import 'skeleton.dart';
 /// rộng; [MovieGridLayout.cellWidth] tính bề rộng thực mỗi ô để cache ảnh khỏi
 /// upscale nhoè.
 abstract final class MovieGridLayout {
-  static const double ratio = 0.58;
   static const double mainSpacing = 16;
   static const double crossSpacing = 12;
 
@@ -26,13 +25,48 @@ abstract final class MovieGridLayout {
   static double cellWidth(double totalWidth, int columns, double gutter) =>
       (totalWidth - gutter * 2 - (columns - 1) * crossSpacing) / columns;
 
-  static SliverGridDelegate delegate(double totalWidth) {
+  /// Chiều cao một ô = poster 2:3 theo bề rộng ô + khoảng hở + **chiều cao
+  /// thật** của hai dòng chữ dưới poster.
+  ///
+  /// Không dùng `childAspectRatio` cố định: poster co giãn theo bề rộng còn
+  /// chữ thì không, nên một tỉ lệ đúng ở màn này lại thiếu vài pixel ở màn khác
+  /// (iPhone 17 thiếu 4px -> sọc vàng "BOTTOM OVERFLOWED" dưới mọi thẻ), và
+  /// càng thiếu khi người dùng phóng to cỡ chữ hệ thống.
+  static SliverGridDelegate delegate(BuildContext context, double totalWidth) {
+    final cols = columns(totalWidth);
+    final cell = cellWidth(totalWidth, cols, gutter(context));
     return SliverGridDelegateWithFixedCrossAxisCount(
-      crossAxisCount: columns(totalWidth),
+      crossAxisCount: cols,
       mainAxisSpacing: mainSpacing,
       crossAxisSpacing: crossSpacing,
-      childAspectRatio: ratio,
+      mainAxisExtent: cardHeight(context, cell),
     );
+  }
+
+  /// Chiều cao đủ cho một [MoviePosterCard] rộng [width] — dùng chung cho lưới
+  /// và dải ngang "Phim liên quan".
+  static double cardHeight(BuildContext context, double width) =>
+      width * 3 / 2 + MoviePosterCard.captionGap + _captionHeight(context);
+
+  /// Hai dòng chữ của [MoviePosterCard] (tên + năm/ngôn ngữ) đo bằng đúng kiểu
+  /// chữ và hệ số phóng chữ đang dùng. Mẫu đo có cả dấu tiếng Việt lẫn chữ Hán
+  /// vì font dự phòng của chữ Hán cao dòng hơn font Latin.
+  static double _captionHeight(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final scaler = MediaQuery.textScalerOf(context);
+    double line(TextStyle? style) {
+      final painter = TextPainter(
+        text: TextSpan(text: 'Ấg漢', style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout();
+      final height = painter.height;
+      painter.dispose();
+      return height;
+    }
+
+    return (line(text.bodyMedium) + line(text.bodySmall)).ceilToDouble();
   }
 }
 
@@ -75,7 +109,7 @@ List<Widget> movieGridSlivers({
     SliverPadding(
       padding: EdgeInsets.fromLTRB(gutter, topPadding, gutter, 0),
       sliver: SliverGrid.builder(
-        gridDelegate: MovieGridLayout.delegate(width),
+        gridDelegate: MovieGridLayout.delegate(context, width),
         itemCount: movies.length,
         itemBuilder: (context, i) => MoviePosterCard(
           movie: movies[i],
@@ -115,7 +149,7 @@ Widget movieGridSkeletonSliver({
   return SliverPadding(
     padding: EdgeInsets.fromLTRB(gutter, topPadding, gutter, AppSpace.section),
     sliver: SliverGrid.builder(
-      gridDelegate: MovieGridLayout.delegate(width),
+      gridDelegate: MovieGridLayout.delegate(context, width),
       itemCount: MovieGridLayout.columns(width) * rows,
       itemBuilder: (_, _) => const MoviePosterCardSkeleton(),
     ),
@@ -196,7 +230,10 @@ class MoviePosterGridPlaceholder extends StatelessWidget {
             // Khung xương không được cuộn: nó chỉ giữ chỗ, cuộn được sẽ làm
             // người dùng tưởng phía dưới đã có phim.
             physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: MovieGridLayout.delegate(constraints.maxWidth),
+            gridDelegate: MovieGridLayout.delegate(
+              context,
+              constraints.maxWidth,
+            ),
             itemCount: columns * 3,
             itemBuilder: (_, _) => const MoviePosterCardSkeleton(),
           );
