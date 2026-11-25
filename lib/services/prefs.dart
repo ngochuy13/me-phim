@@ -77,6 +77,23 @@ class Prefs {
     ];
   }
 
+  /// Nguồn đang bật gom vào **trang chủ và tìm kiếm chung** — trừ nhóm có tab
+  /// riêng ([SourceRegistry.aiAnimation]). Nguồn đang chọn vẫn luôn có mặt:
+  /// người dùng tự chọn nó làm nguồn chính thì phải thấy phim của nó.
+  List<MovieSource> get feedSources {
+    final current = source.id;
+    return [
+      for (final s in activeSources)
+        if (s.id == current || !SourceRegistry.aiAnimation.contains(s)) s,
+    ];
+  }
+
+  /// Nguồn hoạt hình AI đang bật — phạm vi của tab "Hoạt hình AI".
+  List<MovieSource> get aiAnimationSources => [
+    for (final s in activeSources)
+      if (SourceRegistry.aiAnimation.contains(s)) s,
+  ];
+
   /// Giấu / hiện lại một nguồn. Không bao giờ giấu được nguồn **đang dùng**:
   /// giấu nó xong là mất luôn đường đổi sang nguồn khác. Trả về `false` khi
   /// không có gì đổi.

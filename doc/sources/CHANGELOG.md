@@ -203,3 +203,23 @@ Lượt này là **me-phim** (discover cũ nhất). Tiếp tục hướng "thoá
 - me-phim catalog **vẫn đóng** cho discover: mọi web phim VN mới nổi đều hoặc mirror ophim (cửa 2), hoặc Next.js SPA render stream client-side (cửa 5), còn API VOD quốc tế thì không có nội dung Việt. Đây là lần thứ 4 liên tiếp 0 healthy.
 - **Ưu tiên chuyển hướng implement** (không phải discover): `nguonc` (phim.nguonc.com) — đã healthy, `inApp: false`, là nguồn phim Việt có stream thật duy nhất chưa code vào app (engine riêng khác ophim, API JSON sạch, ~33k items, stream embed streamc.xyz verified). Code theo `doc/prompts/code-nguon-moi.md`.
 - Nếu muốn tiếp discover: cần mạng/geo ổn để verify kinois/phimmoichill/justwatch, hoặc API key → thetvdb/opensubtitles/subdl (phim bộ/phụ đề Việt).
+
+## 2026-11-25 — discover me-phim · hướng: phim hoạt hình AI (user hỏi)
+Hoạt hình thường đã có sẵn: ophim `danh-sach/hoat-hinh` 3.643 bộ (chủ yếu anime Nhật, Vietsub). Lượt này tìm riêng **hoạt hình do AI làm** (AI漫剧).
+
+### ĐẠT (kỹ thuật) — chờ user quyết vì chỉ tiếng Trung
+- **lziapi** (cj.lziapi.com) — AI漫剧 type 52: **16.353 bộ**, cập nhật trong ngày, m3u8 200 0.26s.
+- **bfzyapi** (bfzyapi.com) — AI漫剧 type 68: **18.046 bộ**.
+- **1080zyku** (api.1080zyku.com) — AI漫剧 type 117: 9.275 bộ, khung dọc 720x1280.
+- **hongniuzy** (hongniuzy2.com) — AI漫剧 type 51: 1.002 bộ, HLS AES-128; có mục 擦边短剧 phải lọc.
+- Cả 4 là MacCMS VOD chuẩn (`?ac=list|detail&t=&pg=&wd=`) → một backend dùng chung, đổi baseUrl + type_id. legalNote no-tos như ophim.
+
+### TRƯỢT
+- watchaishortfilms — 46 phim ngắn AI, YouTube embed, chỉ 1 anime. aiflix / infinityflicks — domain parked. dreamflare / escape.ai — trả phí/sau đăng nhập, không API.
+- Không tìm thấy nguồn hoạt hình AI **Vietsub/thuyết minh** nào.
+
+## 2026-11-25 — implement me-phim · lziapi + bfzyapi (Hoạt hình AI)
+- `lib/services/sources/maccms/`: một backend MacCMS dùng chung, mỗi nguồn = `MacCmsSite(baseUrl, typeId)`. lzi bỏ nhóm `liangzi` (trang share HTML), chỉ lấy nhóm `.m3u8`; bfzy gộp cả bộ vào một file "全集" -> phim lẻ. Tìm kiếm MacCMS bỏ qua `t` -> lọc lại theo `type_id`.
+- Tab mới **Hoạt hình AI** (thanh dưới, vị trí 2). `SourceRegistry.aiAnimation` + `Prefs.feedSources` giữ hai nguồn này **ngoài** trang chủ/tìm kiếm chung; bật/tắt vẫn ở tab Nguồn.
+- Sửa `foldForMatch`: trước chỉ giữ a–z0–9 nên tên toàn chữ Hán thành rỗng -> bộ gộp coi là thẻ hỏng và bỏ. Giờ giữ `\p{L}\p{N}`.
+- Kiểm: 20 phim/trang, trang 2 không trùng trang 1, m3u8 tập 1 = 200, phát được trên iOS Simulator.

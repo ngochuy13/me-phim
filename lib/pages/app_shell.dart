@@ -5,6 +5,7 @@ import '../services/movie_api.dart';
 import '../services/prefs.dart';
 import '../theme/app_theme.dart';
 import '../utils/responsive.dart';
+import 'ai_animation_page.dart';
 import 'home_page.dart';
 import 'settings_page.dart';
 import 'source_page.dart';
@@ -20,8 +21,12 @@ class AppShell extends StatefulWidget {
   /// nguồn khác nguồn đang chọn qua đây.
   final SourceApiPool pool;
   final Prefs prefs;
-  const AppShell({super.key, required this.api,
-    required this.pool, required this.prefs});
+  const AppShell({
+    super.key,
+    required this.api,
+    required this.pool,
+    required this.prefs,
+  });
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -40,7 +45,7 @@ class _AppShellState extends State<AppShell> {
   final ValueNotifier<int> _sourceRefresh = ValueNotifier(0);
 
   /// Vị trí tab "Đang xem" — chỗ treo chấm đỏ báo có tập mới.
-  static const int _watchingTab = 1;
+  static const int _watchingTab = 2;
 
   @override
   void initState() {
@@ -97,6 +102,11 @@ class _AppShellState extends State<AppShell> {
       icon: Icons.movie_outlined,
       active: Icons.movie_rounded,
       label: 'Phim mới',
+    ),
+    (
+      icon: Icons.auto_awesome_outlined,
+      active: Icons.auto_awesome,
+      label: 'Hoạt hình AI',
     ),
     (
       icon: Icons.play_circle_outline,
@@ -184,7 +194,8 @@ class _AppShellState extends State<AppShell> {
       prefs: widget.prefs,
       refreshTrigger: _sourceRefresh,
     ),
-    1 => WatchingPage(
+    1 => AiAnimationPage(pool: widget.pool, prefs: widget.prefs),
+    _watchingTab => WatchingPage(
       api: widget.api,
       pool: widget.pool,
       prefs: widget.prefs,
@@ -192,7 +203,7 @@ class _AppShellState extends State<AppShell> {
       onEmptyAction: _gotoNew,
       onOpenSettings: _gotoSettings,
     ),
-    2 => SourcePage(api: widget.api, prefs: widget.prefs),
+    3 => SourcePage(api: widget.api, prefs: widget.prefs),
     _ => SettingsPage(
       prefs: widget.prefs,
       // Nhập sao lưu / đồng bộ có thể trộn thêm phim -> "Đang xem" nạp lại.

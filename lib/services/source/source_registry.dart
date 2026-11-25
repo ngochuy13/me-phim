@@ -3,6 +3,7 @@ import '../sources/cinemeta/cinemeta_backend.dart' show kCinemetaSource;
 import '../sources/episodate/episodate_backend.dart' show kEpisodateSource;
 import '../sources/jikan/jikan_backend.dart' show kJikanSource;
 import '../sources/kitsu/kitsu_backend.dart' show kKitsuSource;
+import '../sources/maccms/maccms_backend.dart' show kBfzyAiSource, kLziAiSource;
 import '../sources/mamphim/mamphim_backend.dart' show kMamphimSource;
 import '../sources/omdb/omdb_backend.dart' show kOmdbSource;
 import '../sources/ophim/ophim_backend.dart' show kOphimSource;
@@ -27,7 +28,13 @@ class SourceRegistry {
     kCinemetaSource,
     kKitsuSource,
     kTvmazeSource,
+    ...aiAnimation,
   ];
+
+  /// Nguồn **hoạt hình AI** (tiếng Trung, không phụ đề) — có tab riêng, không
+  /// gom vào trang chủ / tìm kiếm chung: hàng chục nghìn bộ cập nhật liên tục,
+  /// trộn vào là đẩy hết phim Vietsub xuống dưới. Xem `Prefs.feedSources`.
+  static const List<MovieSource> aiAnimation = [kLziAiSource, kBfzyAiSource];
 
   /// Nguồn dùng khi chưa có lựa chọn nào được lưu.
   static const MovieSource fallback = kMamphimSource;

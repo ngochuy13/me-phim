@@ -29,8 +29,12 @@ class SearchPage extends StatefulWidget {
   /// Kho facade theo nguồn — mở phim bằng đúng nguồn nó đến từ.
   final SourceApiPool pool;
   final Prefs prefs;
-  const SearchPage({super.key, required this.api,
-    required this.pool, required this.prefs});
+  const SearchPage({
+    super.key,
+    required this.api,
+    required this.pool,
+    required this.prefs,
+  });
 
   @override
   State<SearchPage> createState() => _SearchPageState();
@@ -42,7 +46,7 @@ class _SearchPageState extends State<SearchPage> {
 
   late final PaginatedListController<Movie> _list;
 
-  late final List<MovieSource> _sources = widget.prefs.activeSources;
+  late final List<MovieSource> _sources = widget.prefs.feedSources;
   late final AggregatedMovies _aggregated = AggregatedMovies(
     pool: widget.pool,
     sources: _sources,
@@ -375,13 +379,12 @@ class _SearchPageState extends State<SearchPage> {
   void _openDetail(Movie movie) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) =>
-            DetailPage(
-              api: widget.pool.of(movie.sourceId),
-              pool: widget.pool,
-              prefs: widget.prefs,
-              movie: movie,
-            ),
+        builder: (_) => DetailPage(
+          api: widget.pool.of(movie.sourceId),
+          pool: widget.pool,
+          prefs: widget.prefs,
+          movie: movie,
+        ),
       ),
     );
   }

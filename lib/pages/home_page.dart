@@ -52,7 +52,7 @@ class _HomePageState extends State<HomePage> {
   /// Các nguồn tham gia lượt gom. Không phải `final`: khung app giữ trang chủ
   /// sống trong `IndexedStack`, nên bật/tắt nguồn ở tab Nguồn **không** dựng
   /// lại màn này — phải tự nghe [Prefs.activeSourcesRevision].
-  late List<MovieSource> _sources = widget.prefs.activeSources;
+  late List<MovieSource> _sources = widget.prefs.feedSources;
   late AggregatedMovies _aggregated = _buildAggregated();
   late MultiSourceFeed _feed = _aggregated.listing(_filter);
 
@@ -143,7 +143,7 @@ class _HomePageState extends State<HomePage> {
   void _onActiveSourcesChanged() {
     if (!mounted) return;
     setState(() {
-      _sources = widget.prefs.activeSources;
+      _sources = widget.prefs.feedSources;
       _aggregated = _buildAggregated();
       _feed = _aggregated.listing(_filter);
     });
@@ -589,9 +589,9 @@ class _HomePageState extends State<HomePage> {
               fresh == null ? _scopeLabel() : '${_scopeLabel()} · $fresh',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(
-                context,
-              ).textTheme.labelSmall?.copyWith(color: context.palette.textFaint),
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: context.palette.textFaint,
+              ),
             ),
           ],
         ),
@@ -800,13 +800,12 @@ class _HomePageState extends State<HomePage> {
   void _openDetail(Movie movie) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) =>
-            DetailPage(
-              api: widget.pool.of(movie.sourceId),
-              pool: widget.pool,
-              prefs: widget.prefs,
-              movie: movie,
-            ),
+        builder: (_) => DetailPage(
+          api: widget.pool.of(movie.sourceId),
+          pool: widget.pool,
+          prefs: widget.prefs,
+          movie: movie,
+        ),
       ),
     );
   }
@@ -814,11 +813,8 @@ class _HomePageState extends State<HomePage> {
   void _openSearch() {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => SearchPage(
-          api: widget.api,
-          pool: widget.pool,
-          prefs: widget.prefs,
-        ),
+        builder: (_) =>
+            SearchPage(api: widget.api, pool: widget.pool, prefs: widget.prefs),
       ),
     );
   }

@@ -1,0 +1,48 @@
+{
+ "code": 1,
+ "msg": "数据列表",
+ "page": 1,
+ "pagecount": 19,
+ "limit": 20,
+ "total": 365,
+ "list": [
+  {
+   "vod_id": 174393,
+   "type_id": 68,
+   "type_name": "AI漫剧",
+   "vod_name": "玫瑰引忠犬",
+   "vod_pic": "https://p.bfp261112.com/upload/vod/20261124-1/0acbf4972449e97be0f34a87c6fcec71.jpg",
+   "vod_remarks": "完结",
+   "vod_year": "2026",
+   "vod_area": "大陆",
+   "vod_lang": "国语",
+   "vod_class": "AI漫剧",
+   "vod_content": "暂无简介，敬请期待",
+   "vod_blurb": "暂无剧情介绍",
+   "vod_time": "2026-11-24 23:17:04",
+   "vod_total": 42,
+   "vod_isend": 1,
+   "vod_play_from": "bfzym3u8",
+   "vod_play_url": "全集$https://s3.bfllvip.com/video/meiguiyinzhongquan/1c542a16a590/index.m3u8"
+  },
+  {
+   "vod_id": 999001,
+   "type_id": 6,
+   "type_name": "爱情片",
+   "vod_name": "好奇害死猫",
+   "vod_pic": "https://p.bfp261112.com/upload/vod/20261124-1/0acbf4972449e97be0f34a87c6fcec71.jpg",
+   "vod_remarks": "完结",
+   "vod_year": "2026",
+   "vod_area": "大陆",
+   "vod_lang": "国语",
+   "vod_class": "爱情片",
+   "vod_content": "暂无简介，敬请期待",
+   "vod_blurb": "暂无剧情介绍",
+   "vod_time": "2026-11-24 23:17:04",
+   "vod_total": 42,
+   "vod_isend": 1,
+   "vod_play_from": "bfzym3u8",
+   "vod_play_url": "全集$https://s3.bfllvip.com/video/meiguiyinzhongquan/1c542a16a590/index.m3u8"
+  }
+ ]
+}

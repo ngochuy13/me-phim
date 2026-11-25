@@ -805,5 +805,230 @@
     "latencyMs": 600,
     "inApp": false,
     "notes": "vuaphim.me 301 -> 500phim.net. Engine Next.js (161 'next', __NEXT_DATA__ absent). Home SSR 200 (560KB), detail /phim/doi-chung SSR 200 (190KB, có JSON-LD đầy đủ metadata + 'episodes'/'server' config + cast/diễn viên/thể loại/HD Lồng Tiếng). NHƯNG URL m3u8/embed stream KHÔNG có trong HTML tĩnh (0 kết quả) -> stream resolve client-side qua RSC/JS. Cửa 1 chưa lấy được stream trực tiếp, nghi cửa 5 (JS-rendered). Kho VN engine riêng (khác ophim) đáng chú ý nhưng giữ untested, cần xác nhận stream qua API/RSC."
+  },
+  {
+    "id": "lziapi",
+    "name": "Lượng Tử (lzi) MacCMS — AI漫剧",
+    "baseUrl": "https://cj.lziapi.com/api.php/provide/vod",
+    "docsUrl": null,
+    "type": "api",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": false,
+      "items": 16353,
+      "note": "MacCMS VOD, mục AI漫剧 (type_id 52) — phim hoạt hình AI tiếng Trung, m3u8 thật"
+    },
+    "endpointsTested": [
+      "GET ?ac=list",
+      "GET ?ac=detail&t=52&pg=1",
+      "GET m3u8 tập 1"
+    ],
+    "legalNote": "no-tos",
+    "status": "healthy",
+    "mirrorOf": null,
+    "foundVia": "user hỏi phim hoạt hình AI → probe resource site MacCMS",
+    "lastCheckedAt": "2026-11-25",
+    "latencyMs": 260,
+    "inApp": true,
+    "notes": "Mục AI漫剧 16.353 bộ, cập nhật trong ngày (2026-11-25), nhiều tập/bộ (vd 20 tập), m3u8 1080x608 200 0.26s. Kho lớn + nhanh nhất. Chỉ tiếng Trung, không Vietsub — cùng lý do apiyhzy bị loại, nhưng user hỏi đích danh hoạt hình AI nên giữ healthy, chờ quyết. | 2026-11-25 IMPLEMENT: lib/services/sources/maccms (backend chung MacCmsBackend, id 'lziapi'), tab riêng 'Hoạt hình AI', KHÔNG gom vào trang chủ/tìm kiếm (SourceRegistry.aiAnimation)."
+  },
+  {
+    "id": "bfzyapi",
+    "name": "Bạo Phong (bfzy) MacCMS — AI漫剧",
+    "baseUrl": "https://bfzyapi.com/api.php/provide/vod",
+    "docsUrl": null,
+    "type": "api",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": false,
+      "items": 18046,
+      "note": "MacCMS VOD, mục AI漫剧 (type_id 68) — phim hoạt hình AI tiếng Trung, m3u8 thật"
+    },
+    "endpointsTested": [
+      "GET ?ac=list",
+      "GET ?ac=detail&t=68&pg=1",
+      "GET m3u8 tập 1"
+    ],
+    "legalNote": "no-tos",
+    "status": "healthy",
+    "mirrorOf": null,
+    "foundVia": "user hỏi phim hoạt hình AI → probe resource site MacCMS",
+    "lastCheckedAt": "2026-11-25",
+    "latencyMs": 900,
+    "inApp": true,
+    "notes": "Mục AI漫剧 18.046 bộ (nhiều nhất), m3u8 200. Mẫu đầu là bộ gộp 1 file/bộ. Chỉ tiếng Trung. | 2026-11-25 IMPLEMENT: lib/services/sources/maccms (backend chung MacCmsBackend, id 'bfzyapi'), tab riêng 'Hoạt hình AI', KHÔNG gom vào trang chủ/tìm kiếm (SourceRegistry.aiAnimation)."
+  },
+  {
+    "id": "1080zyku",
+    "name": "1080 ZYKU MacCMS — AI漫剧",
+    "baseUrl": "https://api.1080zyku.com/inc/api_mac10.php",
+    "docsUrl": null,
+    "type": "api",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": false,
+      "items": 9275,
+      "note": "MacCMS VOD, mục AI漫剧 (type_id 117) — phim hoạt hình AI tiếng Trung, m3u8 thật"
+    },
+    "endpointsTested": [
+      "GET ?ac=list",
+      "GET ?ac=detail&t=117&pg=1",
+      "GET m3u8 tập 1"
+    ],
+    "legalNote": "no-tos",
+    "status": "healthy",
+    "mirrorOf": null,
+    "foundVia": "user hỏi phim hoạt hình AI → probe resource site MacCMS",
+    "lastCheckedAt": "2026-11-25",
+    "latencyMs": 1000,
+    "inApp": false,
+    "notes": "Mục AI漫剧 9.275 bộ + mục 漫剧 riêng. Khung DỌC 720x1280 (định dạng short drama), 70-300 tập/bộ. Chỉ tiếng Trung."
+  },
+  {
+    "id": "hongniuzy",
+    "name": "Hồng Ngưu (hongniu) MacCMS — AI漫剧",
+    "baseUrl": "https://hongniuzy2.com/api.php/provide/vod",
+    "docsUrl": null,
+    "type": "api",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": false,
+      "items": 1002,
+      "note": "MacCMS VOD, mục AI漫剧 (type_id 51) — phim hoạt hình AI tiếng Trung, m3u8 thật"
+    },
+    "endpointsTested": [
+      "GET ?ac=list",
+      "GET ?ac=detail&t=51&pg=1",
+      "GET m3u8 tập 1"
+    ],
+    "legalNote": "no-tos",
+    "status": "healthy",
+    "mirrorOf": null,
+    "foundVia": "user hỏi phim hoạt hình AI → probe resource site MacCMS",
+    "lastCheckedAt": "2026-11-25",
+    "latencyMs": 800,
+    "inApp": false,
+    "notes": "Mục AI漫剧 1.002 bộ. HLS mã hoá AES-128 (enc.key) — player chuẩn vẫn phát. Có mục 擦边短剧 (nội dung nhạy cảm) → nếu dùng phải lọc theo type_id. Chỉ tiếng Trung."
+  },
+  {
+    "id": "watchaishortfilms",
+    "name": "Watch AI Short Films",
+    "baseUrl": "https://watchaishortfilms.com",
+    "docsUrl": null,
+    "type": "catalog",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": false,
+      "items": 46,
+      "note": "phim ngắn AI (Sora/Kling/Seedance), nhúng YouTube"
+    },
+    "endpointsTested": [
+      "GET /js/app.js (mảng FILMS tĩnh)"
+    ],
+    "legalNote": "unknown",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "WebSearch web xem phim AI",
+    "lastCheckedAt": "2026-11-25",
+    "latencyMs": 400,
+    "inApp": false,
+    "notes": "Catalog là mảng FILMS cứng trong app.js, 46 phim, chỉ 1 phim anime, video là YouTube embed (app không có player YouTube) → cửa 3/4."
+  },
+  {
+    "id": "aiflix",
+    "name": "AiFlix",
+    "baseUrl": "https://aiflix.tv",
+    "docsUrl": null,
+    "type": "stream",
+    "auth": "none",
+    "pricing": "unknown",
+    "coverage": {
+      "vietnamese": false
+    },
+    "endpointsTested": [
+      "GET /"
+    ],
+    "legalNote": "unknown",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "WebSearch AI film streaming",
+    "lastCheckedAt": "2026-11-25",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "aiflix.tv JS redirect /lander, aiflix.com rao bán → domain parked."
+  },
+  {
+    "id": "infinityflicks",
+    "name": "Infinity Flicks",
+    "baseUrl": "https://infinityflicks.com",
+    "docsUrl": null,
+    "type": "stream",
+    "auth": "none",
+    "pricing": "unknown",
+    "coverage": {
+      "vietnamese": false
+    },
+    "endpointsTested": [
+      "GET /"
+    ],
+    "legalNote": "unknown",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "WebSearch AI film streaming",
+    "lastCheckedAt": "2026-11-25",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "JS redirect /lander → domain parked."
+  },
+  {
+    "id": "dreamflare",
+    "name": "DreamFlare",
+    "baseUrl": "https://www.dreamflare.com",
+    "docsUrl": null,
+    "type": "stream",
+    "auth": "none",
+    "pricing": "unknown",
+    "coverage": {
+      "vietnamese": false
+    },
+    "endpointsTested": [
+      "GET /"
+    ],
+    "legalNote": "unknown",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "WebSearch AI film streaming",
+    "lastCheckedAt": "2026-11-25",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Studio + streaming AI trả phí/thành viên, không API public."
+  },
+  {
+    "id": "escapeai",
+    "name": "Escape.ai",
+    "baseUrl": "https://escape.ai",
+    "docsUrl": null,
+    "type": "stream",
+    "auth": "none",
+    "pricing": "unknown",
+    "coverage": {
+      "vietnamese": false
+    },
+    "endpointsTested": [
+      "GET /"
+    ],
+    "legalNote": "unknown",
+    "status": "rejected",
+    "mirrorOf": null,
+    "foundVia": "WebSearch AI film streaming",
+    "lastCheckedAt": "2026-11-25",
+    "latencyMs": 0,
+    "inApp": false,
+    "notes": "Nền tảng creator AI, nội dung sau đăng nhập, không API public."
   }
 ]

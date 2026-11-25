@@ -8,7 +8,7 @@ import 'package:me_phim/services/movie_api.dart';
 import 'package:me_phim/services/prefs.dart';
 
 void main() {
-  testWidgets('App boots with 4 navigation destinations', (tester) async {
+  testWidgets('App boots with 5 navigation destinations', (tester) async {
     // Ép cửa sổ hẹp (điện thoại) để shell hiện thanh điều hướng dưới.
     tester.view.physicalSize = const Size(400, 800);
     tester.view.devicePixelRatio = 1.0;
@@ -28,7 +28,8 @@ void main() {
     );
     await tester.pump();
 
-    // Thanh điều hướng có đủ 4 tab (Phim mới, Đang xem, Nguồn, Log).
-    expect(find.byType(NavigationDestination), findsNWidgets(4));
+    // Thanh điều hướng có đủ 5 tab (Phim mới, Hoạt hình AI, Đang xem, Nguồn,
+    // Cài đặt).
+    expect(find.byType(NavigationDestination), findsNWidgets(5));
   });
 }
