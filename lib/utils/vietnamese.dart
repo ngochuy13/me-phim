@@ -41,7 +41,12 @@ String stripDiacritics(String input) {
 ///
 /// Nhờ vậy `"Đấu La Đại Lục (Bản Dịch)"` và `"dau-la-dai-luc"` cùng quy về
 /// dạng so được với nhau — khớp không còn phụ thuộc cách mỗi site gõ dấu câu.
+///
+/// Giữ chữ của **mọi hệ chữ** (`\p{L}`), không chỉ a–z: tên Hán/Nhật như
+/// `"百草追凶"` mà lọc theo a–z là ra chuỗi rỗng, và bộ gộp coi thẻ tên rỗng là
+/// thẻ hỏng rồi bỏ — cả tab Hoạt hình AI từng chỉ hiện đúng một phim (phim có
+/// chữ số "2" trong tên).
 String foldForMatch(String input) => stripDiacritics(input)
     .toLowerCase()
-    .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
+    .replaceAll(RegExp(r'[^\p{L}\p{N}]+', unicode: true), ' ')
     .trim();

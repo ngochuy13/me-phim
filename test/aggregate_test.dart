@@ -134,6 +134,17 @@ void main() {
 
     bool onlyPlay(String id) => id == 'play';
 
+    test('tên toàn chữ Hán không bị coi là thẻ hỏng, trùng thì vẫn gộp', () {
+      // Lọc tên theo a–z từng biến cả ba tên này thành rỗng -> bị bỏ sạch.
+      final out = MovieMerger(canStream: onlyPlay).take([
+        from('play', '百草追凶'),
+        from('play', '永夜之王'),
+        from('play', '永夜之王'),
+      ]);
+
+      expect(out.map((m) => m.title), ['百草追凶', '永夜之王']);
+    });
+
     test('bản đại diện phải là nguồn XEM ĐƯỢC, không phải bản đầu', () {
       final merged = MovieMerger(
         canStream: onlyPlay,
