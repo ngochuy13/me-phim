@@ -99,6 +99,45 @@ void main() {
       expect(back.toEpisode().id, 'v2');
     });
 
+    test('thẻ ghi tên phần, không ghi "Tập N" đã trôi', () {
+      const ep = Episode(
+        id: 'v2',
+        movieId: 's',
+        season: 1,
+        index: 9,
+        name: 'Phần 5 · P10',
+      );
+      final w = Watch(
+        movie: movie,
+        season: 1,
+        episodeIndex: ep.index,
+        episodeId: kYouTubeAiSource.capabilities.episodeIdOf(ep),
+        episodeName: kYouTubeAiSource.capabilities.episodeNameOf(ep),
+      );
+      final back = Watch.fromStore(w.toStore());
+      expect(back.episodeLabel, 'Phần 5 · P10');
+      expect(back.toEpisode().name, 'Phần 5 · P10');
+    });
+
+    test('nguồn khoá số thứ tự -> vẫn "Tập N", không lưu tên', () {
+      const ep = Episode(
+        id: 'sv1',
+        movieId: 'm',
+        season: 1,
+        index: 3,
+        name: '03',
+      );
+      final caps = SourceRegistry.fallback.capabilities;
+      final w = Watch(
+        movie: movie,
+        season: 1,
+        episodeIndex: 3,
+        episodeName: caps.episodeNameOf(ep),
+      );
+      expect(w.toStore().containsKey('episodeName'), isFalse);
+      expect(w.episodeLabel, 'Tập 3');
+    });
+
     test('bản ghi cũ không có id -> rỗng, mở theo số thứ tự', () {
       final old = const Watch(
         movie: movie,

@@ -115,6 +115,8 @@ class _ResumeBarState extends State<ResumeBar> {
                   const SizedBox(height: 2),
                   Text(
                     w.episodeLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),

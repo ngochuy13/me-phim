@@ -681,7 +681,14 @@ class _ProgressRow extends StatelessWidget {
           children: [
             Icon(Icons.play_circle_outlined, size: 14, color: muted?.color),
             const SizedBox(width: 4),
-            Text(watch.episodeLabel, style: muted),
+            Flexible(
+              child: Text(
+                watch.episodeLabel,
+                style: muted,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 6),
@@ -745,6 +752,8 @@ class _Trailing extends StatelessWidget {
       children: [
         Text(
           watch.episodeLabel,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: theme.textTheme.labelMedium?.copyWith(
             color: scheme.primary,
             fontWeight: FontWeight.w700,

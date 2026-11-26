@@ -20,6 +20,10 @@ class Watch {
   /// đầu, "phần 2" hôm qua thành "phần 12" hôm nay.
   final String episodeId;
 
+  /// Tên tập lúc xem ("Phần 5 · P10"), đi cùng [episodeId]. Rỗng = nhãn dựng từ
+  /// số thứ tự.
+  final String episodeName;
+
   /// Vị trí phát, ms. Nguồn sự thật cho thanh progress.
   final int positionMs;
   final int durationMs;
@@ -56,6 +60,7 @@ class Watch {
     required this.season,
     required this.episodeIndex,
     this.episodeId = '',
+    this.episodeName = '',
     this.positionMs = 0,
     this.durationMs = 0,
     this.updatedAt,
@@ -78,11 +83,15 @@ class Watch {
       durationMs > 0 ? (positionMs / durationMs).clamp(0.0, 1.0) : 0.0;
 
   /// Nhãn tập hiển thị trên thẻ "Đang xem".
-  String get episodeLabel =>
-      season <= 1 ? 'Tập $episodeIndex' : 'Mùa $season · Tập $episodeIndex';
+  String get episodeLabel {
+    if (episodeName.isNotEmpty) return episodeName;
+    return season <= 1
+        ? 'Tập $episodeIndex'
+        : 'Mùa $season · Tập $episodeIndex';
+  }
 
-  /// Dựng [Episode] để mở player — bản ghi "đang xem" chưa có tên tập nên dùng
-  /// nhãn đầy đủ (mùa + số); player resolve link theo [episodeId] nếu có, không
+  /// Dựng [Episode] để mở player — tên là [episodeLabel] (tên tập nếu có, không
+  /// thì mùa + số); player resolve link theo [episodeId] nếu có, không
   /// thì theo (movieId, season, index).
   Episode toEpisode({String movieId = ''}) => Episode(
     id: episodeId,
@@ -106,6 +115,7 @@ class Watch {
     season: season,
     episodeIndex: episodeIndex,
     episodeId: episodeId,
+    episodeName: episodeName,
     positionMs: positionMs ?? this.positionMs,
     durationMs: durationMs ?? this.durationMs,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -121,6 +131,7 @@ class Watch {
     'season': season,
     'episodeIndex': episodeIndex,
     if (episodeId.isNotEmpty) 'episodeId': episodeId,
+    if (episodeName.isNotEmpty) 'episodeName': episodeName,
     'positionMs': positionMs,
     'durationMs': durationMs,
     'updatedAt': updatedAt?.toIso8601String(),
@@ -138,6 +149,7 @@ class Watch {
     season: (m['season'] as num?)?.toInt() ?? 1,
     episodeIndex: (m['episodeIndex'] as num?)?.toInt() ?? 0,
     episodeId: m['episodeId']?.toString() ?? '',
+    episodeName: m['episodeName']?.toString() ?? '',
     positionMs: (m['positionMs'] as num?)?.toInt() ?? 0,
     durationMs: (m['durationMs'] as num?)?.toInt() ?? 0,
     updatedAt: DateTime.tryParse(m['updatedAt']?.toString() ?? ''),

@@ -248,3 +248,8 @@ Hoạt hình thường đã có sẵn: ophim `danh-sach/hoat-hinh` 3.643 bộ (c
 - `SourceCapabilities.episodeKeyById` (chỉ youtube-ai bật). "Đang xem" lưu thêm `episodeId`; tiến độ từng tập khoá `id:<id video>` thay vì `mùa:số thứ tự`. Phần cũ chèn lên đầu không còn làm "Xem tiếp" mở nhầm phần.
 - Nguồn khác giữ khoá `mùa:số thứ tự` (id tập của chúng khác nhau giữa các server phát).
 - Bản ghi YouTube cũ (chưa có id) vẫn mở theo số thứ tự. Thanh tiến độ cũ trên danh sách phần không hiện nữa, xem lại một lần là có khoá mới.
+
+## 2026-11-26 (youtube-ai — thẻ "Đang xem" ghi tên phần)
+- "Đang xem" lưu thêm `episodeName` (`SourceCapabilities.episodeNameOf`, đi cùng `episodeKeyById`): thẻ, thanh "Tiếp tục xem" ghi "Phần 5 · P10" thay vì "Tập 9" (số thứ tự có thể trôi).
+- Nguồn khác không lưu tên, vẫn "Tập N" (tên tập của chúng mỗi server một kiểu). Bản ghi YouTube cũ ghi "Tập N" tới lần xem kế tiếp.
+- Nhãn tập trên thẻ cắt "…" nếu quá dài.

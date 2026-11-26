@@ -62,6 +62,7 @@ class WatchRecorder {
         season: ep.season,
         episodeIndex: ep.index,
         episodeId: _idOf(ep),
+        episodeName: source.capabilities.episodeNameOf(ep),
         positionMs: pos,
         durationMs: dur,
         updatedAt: DateTime.now(),

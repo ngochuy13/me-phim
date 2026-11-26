@@ -81,6 +81,11 @@ class SourceCapabilities {
   /// Id của [e] để lưu tiến độ / "Đang xem"; rỗng = khoá theo số thứ tự.
   String episodeIdOf(Episode e) => episodeKeyById ? e.id : '';
 
+  /// Tên [e] để ghi lên thẻ "Đang xem"; rỗng = thẻ tự dựng "Tập N" từ số thứ
+  /// tự. Đi cùng [episodeKeyById]: số thứ tự trôi thì "Tập N" vô nghĩa, còn tên
+  /// tập của nguồn khác mỗi server một kiểu ("1", "Tập 01", "Full").
+  String episodeNameOf(Episode e) => episodeKeyById ? e.name : '';
+
   /// Màn Phim mới có điều khiển lọc nào để hiện không.
   bool get hasAnyFilter =>
       categoryFilter ||
