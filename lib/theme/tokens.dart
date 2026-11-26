@@ -208,6 +208,12 @@ class AppControl {
   /// build cả mobile lẫn desktop.
   static const double primaryButtonHeight = 44;
 
+  /// Cỡ tối thiểu cho nút **nằm trong một hàng** (`Row`). Theme cho nút
+  /// Filled/Outlined `minimumSize: Size.fromHeight(...)` = rộng vô hạn (nút chính
+  /// trải hết bề ngang) — đặt vào `Row` là layout nổ: bản debug báo lỗi, bản
+  /// release **trắng cả trang**. Nút trong hàng phải ghi đè bằng cỡ này.
+  static const Size inlineButtonMinSize = Size(0, 40);
+
   static const double radius = 8;
   static const double pillRadius = 11;
   static const double menuRadius = 6;

@@ -151,6 +151,7 @@ class _ResumeBarState extends State<ResumeBar> {
                   icon: const Icon(Icons.play_arrow_rounded, size: 18),
                   label: const Text('Xem tiếp'),
                   style: FilledButton.styleFrom(
+                    minimumSize: AppControl.inlineButtonMinSize,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 14,
                       vertical: 10,

@@ -463,6 +463,9 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
               const SizedBox(width: AppSpace.normal),
               FilledButton.tonalIcon(
                 onPressed: () => _goTo(next),
+                style: FilledButton.styleFrom(
+                  minimumSize: AppControl.inlineButtonMinSize,
+                ),
                 icon: const Icon(Icons.skip_next_rounded, size: 18),
                 label: const Text('Tập sau'),
               ),
