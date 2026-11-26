@@ -29,9 +29,15 @@ class YouTubeParts {
   }
 
   /// Bản đầy đủ (có id video) của [ep] trong [parts], hoặc chính [ep].
+  ///
+  /// Có id video thì khớp theo id: số thứ tự phần trôi khi tìm thêm phần cũ.
+  /// Bản ghi "Đang xem" cũ chưa có id thì đành khớp theo số thứ tự.
   static Episode match(List<Episode> parts, Episode ep) {
+    bool same(Episode p) => ep.id.isNotEmpty
+        ? p.id == ep.id
+        : p.season == ep.season && p.index == ep.index;
     for (final p in parts) {
-      if (p.season == ep.season && p.index == ep.index) return p;
+      if (same(p)) return p;
     }
     return ep;
   }

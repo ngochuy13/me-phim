@@ -66,8 +66,9 @@ class _DetailPageState extends State<DetailPage> {
   bool _hasMoreEpisodes = true;
   String? _episodeError;
 
-  /// Tiến độ từng tập (`"mùa:tập"` -> 0..1), đọc một lần rồi tra bảng.
-  Map<String, double> _progress = const {};
+  /// Tiến độ từng tập (0..1), đọc bảng một lần rồi tra.
+  double Function(Episode) _progressOf = _noProgress;
+  static double _noProgress(Episode _) => 0;
 
   // ----- Bộ lọc danh sách tập -----
   String? _server;
@@ -102,7 +103,7 @@ class _DetailPageState extends State<DetailPage> {
   }
 
   void _readProgress() {
-    _progress = widget.prefs.watchProgress.movieProgress(
+    _progressOf = widget.prefs.watchProgress.progressOf(
       widget.api.source,
       _movie.id,
     );
@@ -576,7 +577,7 @@ class _DetailPageState extends State<DetailPage> {
         final ep = visible[index];
         return EpisodeTile(
           episode: ep,
-          progress: _progress['${ep.season}:${ep.index}'] ?? 0,
+          progress: _progressOf(ep),
           isCurrent: current != null && _idOf(current) == _idOf(ep),
           onTap: () => _openEpisode(ep),
         );
@@ -655,7 +656,7 @@ class _DetailPageState extends State<DetailPage> {
     // Tập dở gần nhất = tập có tiến độ > 0 mà chưa xem xong, chỉ số lớn nhất.
     Episode? inProgress;
     for (final e in _episodes) {
-      final done = _progress['${e.season}:${e.index}'] ?? 0;
+      final done = _progressOf(e);
       if (done > 0 && done < 0.92) {
         if (inProgress == null || e.index > inProgress.index) inProgress = e;
       }

@@ -1,4 +1,5 @@
 import '../../models/category.dart';
+import '../../models/episode.dart';
 import '../api_types.dart';
 
 /// Tập của một nguồn phát bằng gì.
@@ -54,6 +55,13 @@ class SourceCapabilities {
   /// Tập của nguồn phát bằng gì — quyết định mở màn phát nào.
   final Playback playback;
 
+  /// Tiến độ / "Đang xem" khoá theo **id tập** thay vì (mùa, số thứ tự).
+  ///
+  /// Bật cho nguồn mà thứ tự tập có thể đổi: YouTube tìm thêm phần cũ thì phần
+  /// đó chèn lên đầu, số thứ tự của mọi phần sau bị đẩy lùi. Nguồn khác giữ
+  /// khoá số thứ tự — id tập của chúng khác nhau giữa các server phát.
+  final bool episodeKeyById;
+
   const SourceCapabilities({
     this.streams = true,
     this.search = true,
@@ -65,9 +73,13 @@ class SourceCapabilities {
     this.dubVi = true,
     this.subtitleVi = true,
     this.playback = Playback.hls,
+    this.episodeKeyById = false,
     // Chỉ lọc "loại phim" (lẻ/bộ) khi nguồn phân biệt được phim bộ.
     bool? typeFilter,
   }) : typeFilter = typeFilter ?? hasSeries;
+
+  /// Id của [e] để lưu tiến độ / "Đang xem"; rỗng = khoá theo số thứ tự.
+  String episodeIdOf(Episode e) => episodeKeyById ? e.id : '';
 
   /// Màn Phim mới có điều khiển lọc nào để hiện không.
   bool get hasAnyFilter =>

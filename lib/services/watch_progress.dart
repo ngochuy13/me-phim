@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/episode.dart';
 import 'json.dart';
 import 'source/movie_source.dart';
 
@@ -13,7 +14,8 @@ import 'source/movie_source.dart';
 /// không phình mãi.
 ///
 /// Hình dạng dữ liệu:
-/// `{"<movieId>": {"<season>:<ep>": {"p": ms, "d": ms, "t": epoch}}}`.
+/// `{"<movieId>": {"<season>:<ep>" | "id:<id tập>": {"p": ms, "d": ms, "t": epoch}}}`
+/// — khoá `id:` cho nguồn khoá tập theo id (`SourceCapabilities.episodeKeyById`).
 ///
 /// Đây là vị trí **mịn** (cập nhật mỗi vài giây khi phát) — danh sách "Đang xem"
 /// (`LocalWatchingStore`) lưu bản tĩnh để render thẻ; mở lại thì đọc đây để seek.
@@ -30,14 +32,34 @@ class WatchProgressStore {
   /// Số (movie, season, ep) giữ lại — đủ cho vài chục phim đang xem dở.
   static const _maxEntries = 300;
 
+  /// Khoá của một tập trong bảng: id tập nếu có, không thì "mùa:số thứ tự".
+  static String keyOf({
+    required int season,
+    required int episodeIndex,
+    String episodeId = '',
+  }) => episodeId.isEmpty ? '$season:$episodeIndex' : 'id:$episodeId';
+
+  /// Khoá của [e] theo cách [source] khoá tập — để tra [movieProgress].
+  static String keyIn(MovieSource source, Episode e) => keyOf(
+    season: e.season,
+    episodeIndex: e.index,
+    episodeId: source.capabilities.episodeIdOf(e),
+  );
+
   /// Vị trí đã lưu, `null` nếu chưa từng xem.
   ({int positionMs, int durationMs})? spot(
     MovieSource source, {
     required String movieId,
     required int season,
     required int episodeIndex,
+    String episodeId = '',
   }) {
-    final entry = _episode(_table(source)[movieId], season, episodeIndex);
+    final key = keyOf(
+      season: season,
+      episodeIndex: episodeIndex,
+      episodeId: episodeId,
+    );
+    final entry = _movie(_table(source)[movieId])?[key];
     if (entry is! Map) return null;
     return (
       positionMs: Json.integer(entry[_kPos]),
@@ -52,10 +74,16 @@ class WatchProgressStore {
     required int episodeIndex,
     required int positionMs,
     required int durationMs,
+    String episodeId = '',
   }) async {
     final table = _table(source);
     final movie = <String, dynamic>{...?_movie(table[movieId])};
-    movie['$season:$episodeIndex'] = <String, dynamic>{
+    final key = keyOf(
+      season: season,
+      episodeIndex: episodeIndex,
+      episodeId: episodeId,
+    );
+    movie[key] = <String, dynamic>{
       _kPos: math.max(positionMs, 0),
       _kDur: math.max(durationMs, 0),
       _kSeenAt: DateTime.now().millisecondsSinceEpoch,
@@ -64,7 +92,7 @@ class WatchProgressStore {
     await _sp.setString(_key(source), jsonEncode(_pruned(table)));
   }
 
-  /// Tiến độ **mọi tập** của một phim: khoá `"mùa:tập"` -> tỉ lệ đã xem (0..1).
+  /// Tiến độ **mọi tập** của một phim: khoá [keyOf] -> tỉ lệ đã xem (0..1).
   ///
   /// Danh sách tập gọi hàm này **một lần** rồi tra bảng. Gọi [spot] cho từng
   /// dòng thì mỗi dòng lại `jsonDecode` cả bảng tiến độ của nguồn — với bộ 400
@@ -83,6 +111,12 @@ class WatchProgressStore {
       out[e.key] = dur > 0 ? (pos / dur).clamp(0.0, 1.0) : (pos > 0 ? 0.01 : 0);
     }
     return out;
+  }
+
+  /// [movieProgress] gói thành hàm tra theo tập, khoá đúng kiểu của [source].
+  double Function(Episode) progressOf(MovieSource source, String movieId) {
+    final table = movieProgress(source, movieId);
+    return (e) => table[keyIn(source, e)] ?? 0;
   }
 
   // ----- Xuất / nhập (sao lưu) -----
@@ -146,38 +180,27 @@ class WatchProgressStore {
 
   static JsonMap? _movie(dynamic v) => v is Map ? JsonMap.from(v) : null;
 
-  static dynamic _episode(dynamic movie, int season, int episodeIndex) {
-    final m = _movie(movie);
-    return m?['$season:$episodeIndex'];
-  }
-
   /// Giữ [_maxEntries] tập được đụng tới gần nhất, bỏ phần còn lại.
   JsonMap _pruned(JsonMap table) {
-    final all =
-        <({String movieId, int season, int ep, int seenAt, dynamic entry})>[
-          for (final movie in table.entries)
-            for (final entry in (_movie(movie.value) ?? const {}).entries)
-              (
-                movieId: movie.key,
-                season: _seasonOf(entry.key),
-                ep: _epOf(entry.key),
-                seenAt: entry.value is Map
-                    ? Json.integer((entry.value as Map)[_kSeenAt])
-                    : 0,
-                entry: entry.value,
-              ),
-        ];
+    final all = <({String movieId, String key, int seenAt, dynamic entry})>[
+      for (final movie in table.entries)
+        for (final entry in (_movie(movie.value) ?? const {}).entries)
+          (
+            movieId: movie.key,
+            key: entry.key,
+            seenAt: entry.value is Map
+                ? Json.integer((entry.value as Map)[_kSeenAt])
+                : 0,
+            entry: entry.value,
+          ),
+    ];
     if (all.length <= _maxEntries) return table;
 
     all.sort((a, b) => b.seenAt.compareTo(a.seenAt));
     final kept = <String, JsonMap>{};
     for (final e in all.take(_maxEntries)) {
-      (kept[e.movieId] ??= {})['${e.season}:${e.ep}'] = e.entry;
+      (kept[e.movieId] ??= {})[e.key] = e.entry;
     }
     return kept;
   }
-
-  static int _seasonOf(String key) => int.tryParse(key.split(':').first) ?? 0;
-  static int _epOf(String key) =>
-      int.tryParse(key.split(':').length > 1 ? key.split(':')[1] : '') ?? 0;
 }

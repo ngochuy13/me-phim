@@ -28,9 +28,12 @@ class WatchRecorder {
             movieId: movie.id,
             season: ep.season,
             episodeIndex: ep.index,
+            episodeId: _idOf(ep),
           )
           ?.positionMs ??
       0;
+
+  String _idOf(Episode ep) => source.capabilities.episodeIdOf(ep);
 
   /// Ghi vị trí mịn (để seek lại) + bản tĩnh cho tab "Đang xem", rồi hẹn đồng
   /// bộ. Hẹn chứ không đẩy ngay: màn phát gọi hàm này đều đặn vài giây một lần.
@@ -48,6 +51,7 @@ class WatchRecorder {
       movieId: movie.id,
       season: ep.season,
       episodeIndex: ep.index,
+      episodeId: _idOf(ep),
       positionMs: pos,
       durationMs: dur,
     );
@@ -57,6 +61,7 @@ class WatchRecorder {
         movie: movie,
         season: ep.season,
         episodeIndex: ep.index,
+        episodeId: _idOf(ep),
         positionMs: pos,
         durationMs: dur,
         updatedAt: DateTime.now(),

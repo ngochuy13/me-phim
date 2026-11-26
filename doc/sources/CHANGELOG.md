@@ -242,5 +242,9 @@ Hoạt hình thường đã có sẵn: ophim `danh-sach/hoat-hinh` 3.643 bộ (c
 - Mỗi bộ tìm một lần mỗi phiên; lỗi thì lần sau thử lại, nguồn vẫn chạy bằng RSS. Trang ~1 MB, đọc JSON ở isolate riêng. Chỉ lấy trang kết quả đầu (~20 video), bộ rất dài vẫn có thể thiếu phần đầu.
 - Video tìm được cũng vào kho nhớ (`youtube_videos_v1`, nâng lên 100 video/kênh). Ngày đăng lấy từ "3 tuần trước" nên chỉ gần đúng (chỉ dùng để xếp phần cùng số).
 - Tên phần hiểu thêm `Part` (`Phần 4-Part 3` → "Phần 4 · P3").
-- ⚠️ "Đang xem" lưu số thứ tự phần: bản ghi xem **trước** bản này của bộ vừa có thêm phần cũ sẽ lệch một lần. Phần cũ được tìm trước khi đánh số, nên bản ghi mới không lệch.
 - Cào trang web: YouTube đổi cấu trúc trang thì phần tìm kiếm trả rỗng (không làm hỏng nguồn).
+
+## 2026-11-26 (youtube-ai — "Đang xem" bám id video)
+- `SourceCapabilities.episodeKeyById` (chỉ youtube-ai bật). "Đang xem" lưu thêm `episodeId`; tiến độ từng tập khoá `id:<id video>` thay vì `mùa:số thứ tự`. Phần cũ chèn lên đầu không còn làm "Xem tiếp" mở nhầm phần.
+- Nguồn khác giữ khoá `mùa:số thứ tự` (id tập của chúng khác nhau giữa các server phát).
+- Bản ghi YouTube cũ (chưa có id) vẫn mở theo số thứ tự. Thanh tiến độ cũ trên danh sách phần không hiện nữa, xem lại một lần là có khoá mới.

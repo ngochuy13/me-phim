@@ -13,6 +13,13 @@ class Watch {
   final int season;
   final int episodeIndex;
 
+  /// Id tập, chỉ có với nguồn khoá tập theo id
+  /// (`SourceCapabilities.episodeKeyById`). Rỗng = mở lại theo [episodeIndex].
+  ///
+  /// Cần vì số thứ tự có thể trôi: YouTube tìm thêm phần cũ là phần đó chèn lên
+  /// đầu, "phần 2" hôm qua thành "phần 12" hôm nay.
+  final String episodeId;
+
   /// Vị trí phát, ms. Nguồn sự thật cho thanh progress.
   final int positionMs;
   final int durationMs;
@@ -48,6 +55,7 @@ class Watch {
     required this.movie,
     required this.season,
     required this.episodeIndex,
+    this.episodeId = '',
     this.positionMs = 0,
     this.durationMs = 0,
     this.updatedAt,
@@ -74,8 +82,10 @@ class Watch {
       season <= 1 ? 'Tập $episodeIndex' : 'Mùa $season · Tập $episodeIndex';
 
   /// Dựng [Episode] để mở player — bản ghi "đang xem" chưa có tên tập nên dùng
-  /// nhãn đầy đủ (mùa + số); player resolve link theo (movieId, season, index).
+  /// nhãn đầy đủ (mùa + số); player resolve link theo [episodeId] nếu có, không
+  /// thì theo (movieId, season, index).
   Episode toEpisode({String movieId = ''}) => Episode(
+    id: episodeId,
     movieId: movieId.isEmpty ? movie.id : movieId,
     season: season,
     index: episodeIndex,
@@ -95,6 +105,7 @@ class Watch {
     movie: movie ?? this.movie,
     season: season,
     episodeIndex: episodeIndex,
+    episodeId: episodeId,
     positionMs: positionMs ?? this.positionMs,
     durationMs: durationMs ?? this.durationMs,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -109,6 +120,7 @@ class Watch {
     'movie': movie.toStore(),
     'season': season,
     'episodeIndex': episodeIndex,
+    if (episodeId.isNotEmpty) 'episodeId': episodeId,
     'positionMs': positionMs,
     'durationMs': durationMs,
     'updatedAt': updatedAt?.toIso8601String(),
@@ -125,6 +137,7 @@ class Watch {
         : Movie.unknown,
     season: (m['season'] as num?)?.toInt() ?? 1,
     episodeIndex: (m['episodeIndex'] as num?)?.toInt() ?? 0,
+    episodeId: m['episodeId']?.toString() ?? '',
     positionMs: (m['positionMs'] as num?)?.toInt() ?? 0,
     durationMs: (m['durationMs'] as num?)?.toInt() ?? 0,
     updatedAt: DateTime.tryParse(m['updatedAt']?.toString() ?? ''),

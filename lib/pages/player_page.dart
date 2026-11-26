@@ -188,7 +188,7 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
       context,
       episodes: widget.episodes,
       current: _episode,
-      progress: widget.prefs.watchProgress.movieProgress(
+      progressOf: widget.prefs.watchProgress.progressOf(
         widget.api.source,
         widget.movie.id,
       ),

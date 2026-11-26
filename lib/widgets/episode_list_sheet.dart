@@ -9,14 +9,14 @@ import 'episode_list_sheet_row.dart';
 /// me-truyen-chu: đặt tập đang phát về giữa khung nhìn, tô đậm dòng hiện tại,
 /// hiện tiến độ từng tập, đóng và trả về tập được chọn (hoặc `null` nếu đóng).
 ///
-/// Nhận [progress] là bảng tiến độ đã tính sẵn (`"mùa:tập"` -> 0..1) — parent
-/// (màn phát) có sẵn store + nguồn nên tính một lần rồi truyền vào, sheet không
-/// phải tự biết nguồn/`movieId`.
+/// Nhận [progressOf] tra tiến độ từng tập (0..1) — parent (màn phát) có sẵn
+/// store + nguồn nên đọc bảng một lần rồi truyền hàm tra vào, sheet không phải
+/// tự biết nguồn/`movieId`/cách khoá tập.
 Future<Episode?> showEpisodeList(
   BuildContext context, {
   required List<Episode> episodes,
   required Episode current,
-  required Map<String, double> progress,
+  required double Function(Episode) progressOf,
 }) {
   return showModalBottomSheet<Episode>(
     context: context,
@@ -25,7 +25,7 @@ Future<Episode?> showEpisodeList(
     builder: (_) => _EpisodeListSheet(
       episodes: episodes,
       current: current,
-      progress: progress,
+      progressOf: progressOf,
     ),
   );
 }
@@ -37,12 +37,12 @@ const double _kRowExtent = 56;
 class _EpisodeListSheet extends StatefulWidget {
   final List<Episode> episodes;
   final Episode current;
-  final Map<String, double> progress;
+  final double Function(Episode) progressOf;
 
   const _EpisodeListSheet({
     required this.episodes,
     required this.current,
-    required this.progress,
+    required this.progressOf,
   });
 
   @override
@@ -146,7 +146,7 @@ class _EpisodeListSheetState extends State<_EpisodeListSheet> {
                           (widget.current.season, widget.current.index);
                   return EpisodeListSheetRow(
                     episode: e,
-                    progress: widget.progress['${e.season}:${e.index}'] ?? 0,
+                    progress: widget.progressOf(e),
                     isCurrent: cur,
                     onTap: () => Navigator.of(context).pop(e),
                   );

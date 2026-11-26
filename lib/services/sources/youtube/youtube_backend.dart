@@ -34,6 +34,7 @@ const MovieSource kYouTubeAiSource = MovieSource(
     dubVi: true,
     subtitleVi: true,
     playback: Playback.youtube,
+    episodeKeyById: true,
   ),
   build: _build,
 );
