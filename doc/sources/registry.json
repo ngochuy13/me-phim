@@ -1041,8 +1041,8 @@
     "pricing": "free",
     "coverage": {
       "vietnamese": true,
-      "items": 115,
-      "note": "8 kênh × 15 video mới nhất (Ngấm 5); mỗi video là bản gộp cả bộ 1–14h, thuyết minh/Vietsub"
+      "items": 495,
+      "note": "33 kênh × ≤15 video mới nhất; mỗi video là bản gộp cả bộ 1–14h, thuyết minh/Vietsub (AI 3D kiểu Trung, 2D chibi, vài kênh AI 3D gần người thật)"
     },
     "endpointsTested": [
       "GET feeds/videos.xml?channel_id=UC…",
@@ -1056,6 +1056,6 @@
     "lastCheckedAt": "2026-11-26",
     "latencyMs": null,
     "inApp": true,
-    "notes": "Kênh: Đậu Đậu Vietsub, Sora Dub, CibiiSub, Gà Vàng, PHIM HAY 3D, Huyền Sư Tiểu Muội, Ngấm Vietsub, Mộng Cảnh TV (lib/services/sources/youtube/youtube_channels.dart). Không phân trang, không search API (lọc tại chỗ). Phát bằng youtube_player_iframe (Playback.youtube). Facebook loại: cần đăng nhập."
+    "notes": "Kênh: Đậu Đậu Vietsub, Sora Dub, CibiiSub, Gà Vàng, PHIM HAY 3D, Huyền Sư Tiểu Muội, Ngấm Vietsub, Mộng Cảnh TV (lib/services/sources/youtube/youtube_channels.dart). Không phân trang, không search API (lọc tại chỗ). Phát bằng youtube_player_iframe (Playback.youtube). Facebook loại: cần đăng nhập. | 2026-11-26: thêm 25 kênh (agent soi khung hình storyboard từng kênh để loại live-action/game/Shorts); danh sách ở youtube_channels.dart. Bị loại: kênh live-action, narration trên gameplay, ảnh tĩnh, Shorts-only, video mới nhất >30 ngày."
   }
 ]

@@ -95,6 +95,11 @@ void main() {
       YouTubeFeedParser.cleanTitle('Bảo Bối l Sora Dub', 'Sora Dub'),
       'Bảo Bối',
     );
+    expect(
+      YouTubeFeedParser.cleanTitle('Nàng Thiên Nga | Sumio', 'Su Mio'),
+      'Nàng Thiên Nga',
+      reason: 'kênh ký tên không dấu cách',
+    );
   });
 
   test('tìm kiếm lọc tại chỗ, không tải lại kênh', () async {

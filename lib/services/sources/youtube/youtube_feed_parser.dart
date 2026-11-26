@@ -95,9 +95,12 @@ class YouTubeFeedParser {
     final cut = t.lastIndexOf(RegExp(r'\s(\||l)\s'));
     if (cut <= 0) return t;
     final tail = t.substring(cut + 3);
-    if (foldForMatch(tail) != foldForMatch(channel)) return t;
+    if (_compact(tail) != _compact(channel)) return t;
     return t.substring(0, cut).trim();
   }
+
+  /// So tên kênh bỏ cả khoảng trắng: kênh "Su Mio" ký tên video là "Sumio".
+  static String _compact(String s) => foldForMatch(s).replaceAll(' ', '');
 
   static String _text(XmlElement parent, String name, [String? ns]) =>
       parent.getElement(name, namespaceUri: ns)?.innerText.trim() ?? '';

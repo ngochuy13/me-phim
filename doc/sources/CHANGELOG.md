@@ -227,3 +227,6 @@ Hoạt hình thường đã có sẵn: ophim `danh-sach/hoat-hinh` 3.643 bộ (c
 ## 2026-11-26 (youtube-ai — nguồn mới, in-app)
 - **youtube-ai** — 8 kênh YouTube hoạt hình AI thuyết minh/Vietsub đọc qua RSS (không key), RSS 200 cả 8 kênh. `lib/services/sources/youtube/`, phát bằng trình phát nhúng `youtube_player_iframe` (`Playback.youtube`, màn `YouTubePlayerPage`). Vào nhóm `SourceRegistry.aiAnimation` (tab Hoạt hình AI + menu Nguồn ở trang chủ), không gom vào "Tất cả".
 - Không có web/API tiếng Việt nào phát AI漫剧 dạng m3u8 (phimapi/nguonc không có mục AI; hhkungfu/hh3dtq là donghua thường; hoathinh3d 403; hhpanda/hhninja timeout). Facebook cần đăng nhập → loại.
+
+## 2026-11-26 (youtube-ai — thêm kênh)
+- **youtube-ai** — 8 → 33 kênh. 25 kênh mới đều RSS 200, có video trong 30 ngày, đã soi khung hình video để chắc là hoạt hình AI (không phải phim người đóng / gameplay / ảnh tĩnh). Loại ~100 kênh khác (live-action, Shorts-only, ngừng đăng >30 ngày, anime Nhật).
