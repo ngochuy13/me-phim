@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:me_phim/services/movie_api.dart';
 import 'package:me_phim/services/prefs.dart';
 import 'package:me_phim/services/sources/maccms/maccms_backend.dart';
+import 'package:me_phim/services/sources/youtube/youtube_backend.dart';
 
 Future<Prefs> _prefs() async {
   SharedPreferences.setMockInitialValues({});
@@ -20,14 +21,19 @@ void main() {
     expect(p.feedSources, isNot(contains(kLziAiSource)));
     expect(p.feedSources, isNot(contains(kBfzyAiSource)));
     expect(p.feedSources, contains(SourceRegistry.fallback));
-    expect(p.aiAnimationSources, [kLziAiSource, kBfzyAiSource]);
+    expect(p.feedSources, isNot(contains(kYouTubeAiSource)));
+    expect(p.aiAnimationSources, [
+      kYouTubeAiSource,
+      kLziAiSource,
+      kBfzyAiSource,
+    ]);
   });
 
   test('tắt một nguồn AI ở tab Nguồn -> tab AI bớt đúng nguồn đó', () async {
     final p = await _prefs();
     await p.setSourceHidden(kBfzyAiSource.id, true);
 
-    expect(p.aiAnimationSources, [kLziAiSource]);
+    expect(p.aiAnimationSources, [kYouTubeAiSource, kLziAiSource]);
   });
 
   test('chọn nguồn AI làm nguồn chính thì trang chủ có phim của nó', () async {

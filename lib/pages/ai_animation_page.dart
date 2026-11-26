@@ -16,8 +16,8 @@ import 'detail_page.dart';
 /// Tab **Hoạt hình AI** — phim hoạt hình làm bằng AI (AI漫剧) gom từ các nguồn
 /// trong `SourceRegistry.aiAnimation`, mới cập nhật trước.
 ///
-/// Tách khỏi trang chủ có chủ ý: các nguồn này toàn tiếng Trung và ra phim liên
-/// tục, trộn chung là phim Vietsub bị đẩy hết xuống dưới.
+/// Tách khỏi trang chủ có chủ ý: hai kho Trung ra phim liên tục, trộn chung là
+/// phim Vietsub bị đẩy hết xuống dưới.
 class AiAnimationPage extends StatefulWidget {
   final SourceApiPool pool;
   final Prefs prefs;
@@ -160,7 +160,8 @@ class _AiAnimationPageState extends State<AiAnimationPage> {
     );
   }
 
-  /// Nói trước là phim tiếng Trung — đỡ bấm vào rồi mới thấy không có phụ đề.
+  /// Nói trước nguồn nào có tiếng Việt — đỡ bấm vào phim Trung rồi mới thấy
+  /// không có phụ đề.
   Widget _languageNote() => Padding(
     padding: const EdgeInsets.fromLTRB(
       AppSpace.loose,
@@ -169,7 +170,8 @@ class _AiAnimationPageState extends State<AiAnimationPage> {
       0,
     ),
     child: Text(
-      'Phim hoạt hình làm bằng AI · tiếng Trung, chưa có phụ đề Việt',
+      'Phim hoạt hình làm bằng AI · bản YouTube có thuyết minh/Vietsub, '
+      'bản Lượng Tử/Bạo Phong là tiếng Trung chưa có phụ đề',
       style: Theme.of(
         context,
       ).textTheme.bodySmall?.copyWith(color: context.palette.textFaint),

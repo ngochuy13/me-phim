@@ -7,11 +7,10 @@ import 'package:media_kit_video/media_kit_video.dart';
 
 import '../models/episode.dart';
 import '../models/movie.dart';
-import '../models/watch.dart';
 import '../services/app_log.dart';
 import '../services/movie_api.dart';
 import '../services/prefs.dart';
-import '../services/sync/sync_service.dart';
+import '../services/watch_recorder.dart';
 import '../theme/tokens.dart';
 import '../widgets/episode_list_sheet.dart';
 import '../widgets/playback_settings_sheet.dart';
@@ -57,6 +56,12 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   VideoController? _videoController;
   bool _loading = true;
   Object? _error;
+
+  late final WatchRecorder _recorder = WatchRecorder(
+    prefs: widget.prefs,
+    source: widget.api.source,
+    movie: widget.movie,
+  );
 
   /// Tập đang phát — đổi được ngay trong màn (nút tập trước/sau).
   late Episode _episode = widget.episode;
@@ -260,13 +265,7 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
     // Chỉ bỏ qua cho đúng tập được yêu cầu phát từ đầu; nhảy sang tập khác
     // trong cùng phiên thì vẫn phải seek về chỗ dở của tập đó.
     if (widget.startFromBeginning && _episode == widget.episode) return;
-    final spot = widget.prefs.watchProgress.spot(
-      widget.api.source,
-      movieId: widget.movie.id,
-      season: _episode.season,
-      episodeIndex: _episode.index,
-    );
-    final posMs = spot?.positionMs ?? 0;
+    final posMs = _recorder.savedPositionMs(_episode);
     if (posMs <= 0) return;
     // Chỉ seek nếu chưa xem gần hết — tránh jump về cuối phim.
     final durMs = _duration.inMilliseconds;
@@ -282,39 +281,8 @@ class _PlayerPageState extends State<PlayerPage> with WidgetsBindingObserver {
   }
 
   /// Ghi tiến độ hiện tại — lẫn vị trí mịn lẫn bản tĩnh cho tab "Đang xem".
-  void _saveProgress() {
-    final pos = _lastPosition.inMilliseconds;
-    final dur = _duration.inMilliseconds;
-    if (pos > 0 && dur > 0) {
-      AppLog.instance.info(
-        'Tiến độ',
-        '${widget.movie.title} · ${_episode.label}: $pos ms / $dur ms',
-      );
-    }
-    widget.prefs.watchProgress.save(
-      widget.api.source,
-      movieId: widget.movie.id,
-      season: _episode.season,
-      episodeIndex: _episode.index,
-      positionMs: pos,
-      durationMs: dur,
-    );
-    widget.prefs.localWatching.record(
-      widget.api.source.id,
-      watch: Watch(
-        movie: widget.movie,
-        season: _episode.season,
-        episodeIndex: _episode.index,
-        positionMs: pos,
-        durationMs: dur,
-        updatedAt: DateTime.now(),
-        source: widget.api.source.id,
-      ),
-    );
-    // Hẹn đẩy lên chứ không đẩy ngay: hàm này chạy đều đặn suốt lúc phát
-    // ([_saveInterval]), đẩy từng lần là đốt sạch hạn mức ghi mỗi ngày.
-    SyncService.instance.schedule();
-  }
+  void _saveProgress() =>
+      _recorder.save(_episode, position: _lastPosition, total: _duration);
 
   /// App bị thu nhỏ / chuyển nền giữa chừng: ghi nốt tiến độ ngay thay vì đợi
   /// chu kỳ 5s — không mất vài giây cuối khi app bị treo/gỡ khỏi bộ nhớ trước

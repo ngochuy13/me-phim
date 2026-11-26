@@ -8,6 +8,7 @@ import '../sources/mamphim/mamphim_backend.dart' show kMamphimSource;
 import '../sources/omdb/omdb_backend.dart' show kOmdbSource;
 import '../sources/ophim/ophim_backend.dart' show kOphimSource;
 import '../sources/tvmaze/tvmaze_backend.dart' show kTvmazeSource;
+import '../sources/youtube/youtube_backend.dart' show kYouTubeAiSource;
 import 'movie_source.dart';
 
 /// Danh bạ các nguồn phim app hỗ trợ.
@@ -31,10 +32,16 @@ class SourceRegistry {
     ...aiAnimation,
   ];
 
-  /// Nguồn **hoạt hình AI** (tiếng Trung, không phụ đề) — có tab riêng, không
-  /// gom vào trang chủ / tìm kiếm chung: hàng chục nghìn bộ cập nhật liên tục,
+  /// Nguồn **hoạt hình AI** — có tab riêng, không gom vào "Tất cả" của trang
+  /// chủ / tìm kiếm chung: hai kho Trung hàng chục nghìn bộ cập nhật liên tục,
   /// trộn vào là đẩy hết phim Vietsub xuống dưới. Xem `Prefs.feedSources`.
-  static const List<MovieSource> aiAnimation = [kLziAiSource, kBfzyAiSource];
+  ///
+  /// YouTube (thuyết minh/Vietsub) đứng đầu: là nguồn ưu tiên khi gộp trùng.
+  static const List<MovieSource> aiAnimation = [
+    kYouTubeAiSource,
+    kLziAiSource,
+    kBfzyAiSource,
+  ];
 
   /// Nguồn dùng khi chưa có lựa chọn nào được lưu.
   static const MovieSource fallback = kMamphimSource;

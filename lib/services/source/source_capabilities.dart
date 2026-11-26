@@ -1,6 +1,16 @@
 import '../../models/category.dart';
 import '../api_types.dart';
 
+/// Tập của một nguồn phát bằng gì.
+enum Playback {
+  /// Link m3u8/mp4 — màn phát media_kit.
+  hls,
+
+  /// Id video YouTube — trình phát nhúng chính chủ của YouTube (phát m3u8 của
+  /// YouTube trực tiếp là trái điều khoản và hỏng liên tục).
+  youtube,
+}
+
 /// Những gì một nguồn phim **làm được**, khai báo một lần thay vì rải cờ
 /// `supportsX` khắp nơi.
 ///
@@ -41,6 +51,9 @@ class SourceCapabilities {
   /// Có phụ đề tiếng Việt (màn chi tiết).
   final bool subtitleVi;
 
+  /// Tập của nguồn phát bằng gì — quyết định mở màn phát nào.
+  final Playback playback;
+
   const SourceCapabilities({
     this.streams = true,
     this.search = true,
@@ -51,6 +64,7 @@ class SourceCapabilities {
     this.sorts = SortOption.values,
     this.dubVi = true,
     this.subtitleVi = true,
+    this.playback = Playback.hls,
     // Chỉ lọc "loại phim" (lẻ/bộ) khi nguồn phân biệt được phim bộ.
     bool? typeFilter,
   }) : typeFilter = typeFilter ?? hasSeries;

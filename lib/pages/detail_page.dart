@@ -18,7 +18,7 @@ import 'category_movies_page.dart';
 import 'detail/detail_header.dart';
 import 'detail/episode_list.dart';
 import 'detail/info_section.dart';
-import 'player_page.dart';
+import 'player_route.dart';
 
 /// Trang chi tiết phim: thông tin đầy đủ + danh sách tập.
 ///
@@ -218,15 +218,13 @@ class _DetailPageState extends State<DetailPage> {
     if (!_canStream) return;
     Navigator.of(context)
         .push(
-          MaterialPageRoute(
-            builder: (_) => PlayerPage(
-              api: widget.api,
-              prefs: widget.prefs,
-              movie: _movie,
-              episode: ep,
-              episodes: _episodes,
-              startFromBeginning: restart,
-            ),
+          playerRoute(
+            api: widget.api,
+            prefs: widget.prefs,
+            movie: _movie,
+            episode: ep,
+            episodes: _episodes,
+            startFromBeginning: restart,
           ),
         )
         .then((_) {

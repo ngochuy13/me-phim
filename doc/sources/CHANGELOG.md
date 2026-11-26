@@ -223,3 +223,7 @@ Hoạt hình thường đã có sẵn: ophim `danh-sach/hoat-hinh` 3.643 bộ (c
 - Tab mới **Hoạt hình AI** (thanh dưới, vị trí 2). `SourceRegistry.aiAnimation` + `Prefs.feedSources` giữ hai nguồn này **ngoài** trang chủ/tìm kiếm chung; bật/tắt vẫn ở tab Nguồn.
 - Sửa `foldForMatch`: trước chỉ giữ a–z0–9 nên tên toàn chữ Hán thành rỗng -> bộ gộp coi là thẻ hỏng và bỏ. Giờ giữ `\p{L}\p{N}`.
 - Kiểm: 20 phim/trang, trang 2 không trùng trang 1, m3u8 tập 1 = 200, phát được trên iOS Simulator.
+
+## 2026-11-26 (youtube-ai — nguồn mới, in-app)
+- **youtube-ai** — 8 kênh YouTube hoạt hình AI thuyết minh/Vietsub đọc qua RSS (không key), RSS 200 cả 8 kênh. `lib/services/sources/youtube/`, phát bằng trình phát nhúng `youtube_player_iframe` (`Playback.youtube`, màn `YouTubePlayerPage`). Vào nhóm `SourceRegistry.aiAnimation` (tab Hoạt hình AI + menu Nguồn ở trang chủ), không gom vào "Tất cả".
+- Không có web/API tiếng Việt nào phát AI漫剧 dạng m3u8 (phimapi/nguonc không có mục AI; hhkungfu/hh3dtq là donghua thường; hoathinh3d 403; hhpanda/hhninja timeout). Facebook cần đăng nhập → loại.

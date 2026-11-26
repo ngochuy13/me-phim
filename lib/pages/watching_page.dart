@@ -16,7 +16,7 @@ import '../widgets/pill_choice.dart';
 import '../widgets/section_header.dart';
 import '../widgets/status_views.dart';
 import 'detail_page.dart';
-import 'player_page.dart';
+import 'player_route.dart';
 
 /// Thứ tự sắp xếp của tab "Đang xem".
 enum WatchSort {
@@ -465,13 +465,13 @@ class _WatchingPageState extends State<WatchingPage> with RouteAware {
   void _continue(Watch w) {
     _markSeen(w);
     Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => PlayerPage(
-          api: widget.api,
-          prefs: widget.prefs,
-          movie: w.movie,
-          episode: w.toEpisode(),
-        ),
+      playerRoute(
+        // Mở bằng đúng nguồn của bản ghi (như `_openDetail`): nguồn đang chọn
+        // không biết id phim của nguồn khác, và tiến độ sẽ ghi nhầm chỗ.
+        api: widget.pool.of(w.source),
+        prefs: widget.prefs,
+        movie: w.movie,
+        episode: w.toEpisode(),
       ),
     );
   }

@@ -1030,5 +1030,32 @@
     "latencyMs": 0,
     "inApp": false,
     "notes": "Nền tảng creator AI, nội dung sau đăng nhập, không API public."
+  },
+  {
+    "id": "youtube-ai",
+    "name": "YouTube — kênh hoạt hình AI thuyết minh/Vietsub (RSS)",
+    "baseUrl": "https://www.youtube.com/feeds/videos.xml",
+    "docsUrl": null,
+    "type": "rss",
+    "auth": "none",
+    "pricing": "free",
+    "coverage": {
+      "vietnamese": true,
+      "items": 115,
+      "note": "8 kênh × 15 video mới nhất (Ngấm 5); mỗi video là bản gộp cả bộ 1–14h, thuyết minh/Vietsub"
+    },
+    "endpointsTested": [
+      "GET feeds/videos.xml?channel_id=UC…",
+      "GET oembed?url=…&format=json",
+      "GET i.ytimg.com/vi/<id>/hq720.jpg"
+    ],
+    "legalNote": "Phát qua trình phát nhúng chính chủ (IFrame API) — không bóc link. Nội dung là reup/thuyết minh của kênh, rủi ro bản quyền thuộc kênh; YouTube hay xoá kênh AI.",
+    "status": "healthy",
+    "mirrorOf": null,
+    "foundVia": "user: phim AI hoạt hình trên FB/YouTube rất nhiều → research nguồn tiếng Việt",
+    "lastCheckedAt": "2026-11-26",
+    "latencyMs": null,
+    "inApp": true,
+    "notes": "Kênh: Đậu Đậu Vietsub, Sora Dub, CibiiSub, Gà Vàng, PHIM HAY 3D, Huyền Sư Tiểu Muội, Ngấm Vietsub, Mộng Cảnh TV (lib/services/sources/youtube/youtube_channels.dart). Không phân trang, không search API (lọc tại chỗ). Phát bằng youtube_player_iframe (Playback.youtube). Facebook loại: cần đăng nhập."
   }
 ]
