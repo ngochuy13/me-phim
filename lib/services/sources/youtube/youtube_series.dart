@@ -30,6 +30,15 @@ class YouTubeSeries {
 
   static bool isSeriesId(String id) => id.contains(_sep);
 
+  /// Id bộ mà [v] thuộc về.
+  static String idOf(YouTubeVideo v) => _idOf(v, _title(v));
+
+  static String _idOf(YouTubeVideo v, YouTubeTitle t) =>
+      '${v.channelId}$_sep${t.key}';
+
+  static YouTubeTitle _title(YouTubeVideo v) =>
+      YouTubeTitle.parse(v.title, channel: v.channelName);
+
   YouTubePart get first => parts.first;
 
   /// Phần đăng gần nhất — quyết định bộ nằm đâu trong danh sách "mới".
@@ -42,7 +51,8 @@ class YouTubeSeries {
   YouTubePart? partAt(int index) =>
       index >= 1 && index <= parts.length ? parts[index - 1] : null;
 
-  /// Thẻ phim của bộ: ảnh/mô tả của phần đầu, ngày của phần mới nhất.
+  /// Thẻ phim của bộ: ảnh của phần đầu, mô tả của phần đầu có mô tả (video
+  /// tìm thêm trong kênh không có), ngày của phần mới nhất.
   /// [id] thay id bộ — cho bản ghi cũ khoá theo id video.
   Movie toMovie({
     required String Function(String videoId) poster,
@@ -64,7 +74,9 @@ class YouTubeSeries {
       episodeTotal: parts.length,
       episodeCurrent: parts.length,
       genres: const ['Hoạt hình AI'],
-      description: head.description.trim(),
+      description: parts
+          .map((p) => p.video.description.trim())
+          .firstWhere((d) => d.isNotEmpty, orElse: () => ''),
       updatedAt: updated,
     );
   }
@@ -87,10 +99,8 @@ class YouTubeSeries {
   static List<YouTubeSeries> group(Iterable<YouTubeVideo> videos) {
     final byKey = <String, List<YouTubePart>>{};
     for (final v in videos) {
-      final title = YouTubeTitle.parse(v.title, channel: v.channelName);
-      (byKey['${v.channelId}$_sep${title.key}'] ??= []).add(
-        YouTubePart(v, title),
-      );
+      final title = _title(v);
+      (byKey[_idOf(v, title)] ??= []).add(YouTubePart(v, title));
     }
     final series = [
       for (final MapEntry(:key, :value) in byKey.entries)

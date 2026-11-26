@@ -236,3 +236,11 @@ Hoạt hình thường đã có sẵn: ophim `danh-sach/hoat-hinh` 3.643 bộ (c
 - Id phim đổi thành `<id kênh>~<khoá tên bộ>`; bản ghi "Đang xem" cũ (id video) vẫn mở được như một video lẻ.
 - RSS chỉ có 15 video/kênh, nên video đã thấy được **nhớ lại** (SharedPreferences `youtube_videos_v1`, tối đa 60 video/kênh). Nhờ vậy phần cũ không rơi khỏi bộ khi trôi khỏi RSS. Không lấy lại được video đăng trước lần đầu mở nguồn.
 - Màn phát YouTube: danh sách phần + nút "Phần sau"; hết phần thì tự sang phần sau trong cùng trình phát.
+
+## 2026-11-26 (youtube-ai — tìm phần cũ trong kênh)
+- **youtube-ai** — mở một bộ thì tìm tên bộ trong kênh (`/channel/<id>/search?query=<tên bộ>&hl=vi`, không cần API key). Đọc `ytInitialData` trong HTML (`videoRenderer` + `lockupViewModel` ở bất kỳ độ sâu nào), chỉ giữ video cùng id bộ. Thử thật: "Mang Linh Căn Tầm Thường" 2 → 12 phần, "Sinh Ra Mang Lời Nguyền Chết Yểu" 3 → 16, "Quỷ Ăn Thịt Mạnh Nhất" 3 → 29.
+- Mỗi bộ tìm một lần mỗi phiên; lỗi thì lần sau thử lại, nguồn vẫn chạy bằng RSS. Trang ~1 MB, đọc JSON ở isolate riêng. Chỉ lấy trang kết quả đầu (~20 video), bộ rất dài vẫn có thể thiếu phần đầu.
+- Video tìm được cũng vào kho nhớ (`youtube_videos_v1`, nâng lên 100 video/kênh). Ngày đăng lấy từ "3 tuần trước" nên chỉ gần đúng (chỉ dùng để xếp phần cùng số).
+- Tên phần hiểu thêm `Part` (`Phần 4-Part 3` → "Phần 4 · P3").
+- ⚠️ "Đang xem" lưu số thứ tự phần: bản ghi xem **trước** bản này của bộ vừa có thêm phần cũ sẽ lệch một lần. Phần cũ được tìm trước khi đánh số, nên bản ghi mới không lệch.
+- Cào trang web: YouTube đổi cấu trúc trang thì phần tìm kiếm trả rỗng (không làm hỏng nguồn).

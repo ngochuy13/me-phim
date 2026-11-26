@@ -36,9 +36,9 @@ extension QuietYouTubeVideoStore on YouTubeVideoStore {
   }
 }
 
-/// Mỗi kênh giữ tối đa bấy nhiêu video mới nhất (33 kênh × 60 ≈ 2.000 video,
-/// vài trăm KB).
-const int kYouTubeVideosPerChannel = 60;
+/// Mỗi kênh giữ tối đa bấy nhiêu video mới nhất (33 kênh × 100 ≈ 3.300
+/// video, chừng 1 MB — video tìm thêm trong kênh không có mô tả nên nhẹ).
+const int kYouTubeVideosPerChannel = 100;
 
 /// Gộp lượt RSS [fresh] vào [stored]: bản mới thắng (tên/mô tả có thể đã
 /// sửa), bỏ video của kênh không còn trong [channelIds], mỗi kênh giữ

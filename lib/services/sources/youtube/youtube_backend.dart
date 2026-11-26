@@ -14,6 +14,7 @@ import '../../source/source_capabilities.dart';
 import '../../source/source_http.dart';
 import 'youtube_channels.dart';
 import 'youtube_feed_parser.dart';
+import 'youtube_catalog.dart';
 import 'youtube_series.dart';
 import 'youtube_video.dart';
 import 'youtube_video_store.dart';
@@ -39,12 +40,9 @@ const MovieSource kYouTubeAiSource = MovieSource(
 
 MovieBackend _build() => YouTubeBackend();
 
-/// Nguồn đọc RSS của nhiều kênh YouTube, gom video thành **bộ phim**.
-///
-/// Kênh AI đăng mỗi phần một video ("Phần 1", "Tập 13-20"…) nên một thẻ phim
-/// = một bộ ([YouTubeSeries]), mỗi phần là một tập. RSS chỉ có 15 video mới
-/// nhất mỗi kênh, nên video đã thấy được nhớ lại qua [YouTubeVideoStore] để
-/// phần cũ không rơi khỏi bộ.
+/// Nguồn YouTube: mỗi thẻ phim là một **bộ** ([YouTubeSeries]), mỗi phần là
+/// một tập. Việc tải kênh, nhớ video, tìm phần cũ nằm ở [YouTubeCatalog];
+/// lớp này chỉ dịch sang [MovieBackend].
 ///
 /// RSS không phân trang và không có tìm kiếm: trang 1 = mọi bộ theo phần mới
 /// đăng, trang sau rỗng; tìm kiếm lọc trong danh sách đó.
@@ -58,12 +56,12 @@ class YouTubeBackend extends MovieBackend with SourceHttp {
   final List<YouTubeChannel> channels;
   final YouTubeVideoStore store;
   final YouTubeFeedParser _parse = const YouTubeFeedParser();
-
-  /// Bộ theo id, video lẻ theo id (bản ghi "Đang xem" cũ khoá theo id video).
-  final Map<String, YouTubeSeries> _series = {};
-  final Map<String, YouTubeVideo> _videos = {};
+  late final YouTubeCatalog _catalog = YouTubeCatalog(
+    getBody,
+    channels: channels,
+    store: store,
+  );
   final Map<String, Movie> _oEmbedded = {};
-  Future<List<YouTubeSeries>>? _latest;
 
   @override
   final http.Client httpClient;
@@ -86,8 +84,7 @@ class YouTubeBackend extends MovieBackend with SourceHttp {
   }) async {
     if (page > 1) return const [];
     // Kéo lại từ đầu = muốn dữ liệu mới, không dùng bản đã nhớ.
-    _latest = null;
-    return [for (final s in await _all()) _movie(s)];
+    return [for (final s in await _catalog.latest(refresh: true)) _movie(s)];
   }
 
   @override
@@ -95,7 +92,7 @@ class YouTubeBackend extends MovieBackend with SourceHttp {
     final key = foldForMatch(keyword);
     if (key.isEmpty || page > 1) return const [];
     return [
-      for (final s in await _all())
+      for (final s in await _catalog.latest())
         if (foldForMatch(
           '${s.first.title.series} ${s.first.video.channelName}',
         ).contains(key))
@@ -105,15 +102,15 @@ class YouTubeBackend extends MovieBackend with SourceHttp {
 
   @override
   Future<Movie> fetchMovieDetail(String id) async {
-    if (await _seriesOf(id) case final s?) return _movie(s);
+    if (await _catalog.series(id) case final s?) return _movie(s);
     if (YouTubeSeries.isSeriesId(id)) throw _gone;
-    if (_videos[id] case final v?) return _singleVideo(v);
+    if (_catalog.video(id) case final v?) return _singleVideo(v);
     return _oEmbed(id);
   }
 
   @override
   Future<List<Episode>> fetchEpisodes(String movieId) async {
-    if (await _seriesOf(movieId) case final s?) {
+    if (await _catalog.series(movieId) case final s?) {
       return s.episodes(YouTubeFeedParser.watchUrl);
     }
     if (YouTubeSeries.isSeriesId(movieId)) throw _gone;
@@ -165,70 +162,9 @@ class YouTubeBackend extends MovieBackend with SourceHttp {
 
   Future<String> _videoIdOf(String movieId, int index) async {
     if (!YouTubeSeries.isSeriesId(movieId)) return movieId;
-    final part = (await _seriesOf(movieId))?.partAt(index);
+    final part = (await _catalog.series(movieId))?.partAt(index);
     if (part == null) throw _gone;
     return part.video.id;
-  }
-
-  /// Bộ theo id (tải danh sách nếu chưa có); `null` nếu [id] không phải bộ
-  /// hoặc bộ không còn.
-  Future<YouTubeSeries?> _seriesOf(String id) async {
-    if (_series[id] case final cached?) return cached;
-    try {
-      await _all();
-    } on ApiException {
-      if (YouTubeSeries.isSeriesId(id)) rethrow;
-      // Video lẻ: không tải được RSS -> vẫn còn oEmbed.
-    }
-    return _series[id];
-  }
-
-  /// Mọi bộ, mới đăng lên đầu. Nhớ một lượt để tìm kiếm / mở chi tiết ngay
-  /// sau đó không tải lại mọi kênh.
-  Future<List<YouTubeSeries>> _all() async {
-    final pending = _latest ??= _loadAll();
-    try {
-      return await pending;
-    } catch (_) {
-      // Lỗi thì lần sau thử lại, đừng nhớ lỗi.
-      if (identical(_latest, pending)) _latest = null;
-      rethrow;
-    }
-  }
-
-  Future<List<YouTubeSeries>> _loadAll() async {
-    final (perChannel, stored) = await (
-      Future.wait(channels.map(_channel)),
-      store.loadOrEmpty(),
-    ).wait;
-    final ok = perChannel.whereType<List<YouTubeVideo>>().toList();
-    if (ok.isEmpty) {
-      throw const ApiException('Không tải được kênh YouTube nào.');
-    }
-    final merged = mergeYouTubeVideos(
-      stored,
-      ok.expand((l) => l),
-      channelIds: {for (final c in channels) c.id},
-    );
-    unawaited(store.saveQuietly(merged));
-    final series = YouTubeSeries.group(merged);
-    _videos
-      ..clear()
-      ..addAll({for (final v in merged) v.id: v});
-    _series
-      ..clear()
-      ..addAll({for (final s in series) s.id: s});
-    return series;
-  }
-
-  /// Một kênh; kênh chết/bị xoá -> `null`, không kéo cả nguồn chết theo.
-  Future<List<YouTubeVideo>?> _channel(YouTubeChannel c) async {
-    try {
-      final xml = await getBody('feeds/videos.xml', {'channel_id': c.id});
-      return _parse.parseFeed(xml, channel: c);
-    } on ApiException {
-      return null;
-    }
   }
 
   Future<Movie> _oEmbed(String id) async {

@@ -223,6 +223,16 @@ void main() {
       label: 'Phần 6 · P4',
     );
     expectTitle(
+      'Phần 4-Part 3 (850): Mang Linh Căn Tầm Thường',
+      series: 'Mang Linh Căn Tầm Thường',
+      label: 'Phần 4 · P3',
+    );
+    expectTitle(
+      'Phần 4- Part 5: Mang Linh Căn Tầm Thường',
+      series: 'Mang Linh Căn Tầm Thường',
+      label: 'Phần 4 · P5',
+    );
+    expectTitle(
       'Phần 5 -P2(500): Sinh Ra Mang Lời Nguyền Chết Yểu',
       series: 'Sinh Ra Mang Lời Nguyền Chết Yểu',
       label: 'Phần 5 · P2',

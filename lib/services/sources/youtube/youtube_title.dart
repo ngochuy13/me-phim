@@ -67,25 +67,25 @@ class YouTubeTitle {
   static final RegExp _markerWords = RegExp(
     r'\b(?:full|version|end|tổng hợp)\b|thỏa mãn|hoàn tất|trọn bộ'
     r'|(?<!\p{L})(?:bộ|hết|dài|giờ|tiếng)(?!\p{L})'
-    r'|(?<!\p{L})(?:phần|mùa|tập|số|season|[ps])\s*\d+|\d+\s*h(?:\s*\d+)?\b|\d+',
+    r'|(?<!\p{L})(?:phần|mùa|tập|số|season|part|[ps])\s*\d+|\d+\s*h(?:\s*\d+)?\b|\d+',
     unicode: true,
   );
   static final RegExp _onlyPunct = RegExp(r'^[\s\-~+–:()\[\],.!]*$');
 
   static final RegExp _leading = RegExp(
     r'^(?:\(\s*full\s*\)|full\b)?\s*'
-    r'(?:(?<!\p{L})(?:phần|mùa|tập|version|p)\s*\d+(?:\s*[-~+–]\s*\d+)*'
+    r'(?:(?<!\p{L})(?:phần|mùa|tập|version|part|p)\s*\d+(?:\s*[-~+–]\s*\d+)*'
     r'\s*(?:\([^)]*\))?\s*[-–]?\s*)*[-–:,]?\s*',
     unicode: true,
   );
   static final RegExp _trailing = RegExp(
-    r'\s*[-–:,]?\s*(?<!\p{L})(?:phần|mùa|tập|p)\s*\d+(?:\s*[-~+–]\s*\d+)*'
+    r'\s*[-–:,]?\s*(?<!\p{L})(?:phần|mùa|tập|part|p)\s*\d+(?:\s*[-~+–]\s*\d+)*'
     r'\s*(?:\(?\s*end\s*\)?)?$',
     unicode: true,
   );
 
   static final RegExp _seasonRe = RegExp(
-    r'(?<!\p{L})(phần|mùa|season|version|số|[ps])\s*-?\s*(\d+)((?:\s*[-~+–]\s*\d+)*)',
+    r'(?<!\p{L})(phần|mùa|season|version|số|part|[ps])\s*-?\s*(\d+)((?:\s*[-~+–]\s*\d+)*)',
     unicode: true,
   );
   static final RegExp _episodeRe = RegExp(
