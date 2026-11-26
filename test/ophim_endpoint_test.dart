@@ -130,7 +130,12 @@ void main() {
 
       await backend.fetchMovies(
         filter: const MovieFilter(
-          category: Category(id: 'hinh-su', name: 'Hình Sự', slug: 'hinh-su'),
+          // `_id` thật của OPhim là hash — đường dẫn phải dùng slug.
+          category: Category(
+            id: '2fb53017b3be83cd754a08adab3e916c',
+            name: 'Hình Sự',
+            slug: 'hinh-su',
+          ),
         ),
       );
       expect(called!.path, '/v1/api/the-loai/hinh-su');
@@ -147,7 +152,7 @@ void main() {
       await backend.fetchMovies(
         filter: const MovieFilter(
           country: Category(
-            id: 'trung-quoc',
+            id: 'f6ce1ae8b39af9d38d653b8a0890adb8',
             name: 'Trung Quốc',
             slug: 'trung-quoc',
           ),

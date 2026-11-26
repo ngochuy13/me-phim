@@ -95,13 +95,19 @@ class OphimBackend extends MovieBackend with SourceHttp {
   /// Không ghép được hai tiêu chí một request (`the-loai/x/quoc-gia/y` trả
   /// `status: false`) nên ưu tiên: thể loại > quốc gia > năm > loại phim.
   String _listPath(MovieFilter filter) {
-    if (filter.category.id.isNotEmpty) return 'the-loai/${filter.category.id}';
-    if (filter.country.id.isNotEmpty) return 'quoc-gia/${filter.country.id}';
+    final category = filter.category;
+    final country = filter.country;
+    if (category.id.isNotEmpty) return 'the-loai/${_key(category)}';
+    if (country.id.isNotEmpty) return 'quoc-gia/${_key(country)}';
     if (filter.year > 0) return 'nam/${filter.year}';
     if (filter.type == 1) return 'danh-sach/phim-le';
     if (filter.type == 2) return 'danh-sach/phim-bo';
     return 'danh-sach/phim-moi';
   }
+
+  /// Đường dẫn lọc nhận **slug** (`the-loai/hanh-dong`); `id` của danh mục là
+  /// mã `_id` dạng hash, ghép vào là 404.
+  static String _key(Category c) => c.slug.isNotEmpty ? c.slug : c.id;
 
   Map<String, dynamic> _sortParam(SortOption sort) => switch (sort) {
     SortOption.mostViewed => {'sort_field': 'view', 'sort_type': 'desc'},
