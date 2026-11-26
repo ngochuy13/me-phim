@@ -1,8 +1,8 @@
 /// Kênh YouTube đăng hoạt hình AI (AI漫剧) **thuyết minh / Vietsub**.
 ///
 /// Đọc qua RSS công khai của kênh (`/feeds/videos.xml?channel_id=`), không
-/// cần API key; mỗi kênh trả 15 video mới nhất. Video thường là bản gộp cả bộ
-/// dài 1–14 giờ, nên mỗi video là một "phim lẻ".
+/// cần API key; mỗi kênh trả 15 video mới nhất. Video thường là bản gộp một
+/// phần của bộ dài 1–14 giờ; các phần cùng bộ được gom lại ([YouTubeSeries]).
 ///
 /// Kênh AI hay bị YouTube xoá: kênh chết thì RSS trả 404, backend bỏ qua kênh
 /// đó chứ không làm hỏng cả nguồn — nhưng nhớ dọn danh sách định kỳ.

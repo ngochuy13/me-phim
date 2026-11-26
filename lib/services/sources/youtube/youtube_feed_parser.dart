@@ -3,11 +3,12 @@ import 'package:xml/xml.dart';
 import '../../../models/movie.dart';
 import '../../../utils/vietnamese.dart';
 import '../../api_types.dart';
+import 'youtube_channels.dart';
+import 'youtube_video.dart';
 
-/// RSS kênh YouTube (Atom) / oEmbed -> [Movie].
+/// RSS kênh YouTube (Atom) -> [YouTubeVideo]; oEmbed -> [Movie] một tập.
 ///
-/// Mỗi video là một "phim lẻ" một tập: các kênh AI đăng bản gộp cả bộ (1–14
-/// giờ) thành một video, phần sau là video khác với tên khác.
+/// Video chưa phải phim: [YouTubeSeries] gom các phần cùng bộ lại sau.
 class YouTubeFeedParser {
   const YouTubeFeedParser();
 
@@ -18,14 +19,19 @@ class YouTubeFeedParser {
   static String watchUrl(String videoId) =>
       'https://www.youtube.com/watch?v=$videoId';
 
+  /// Id video từ link [watchUrl]; rỗng nếu link không phải dạng đó.
+  static String videoIdOf(String? url) =>
+      Uri.tryParse(url ?? '')?.queryParameters['v'] ?? '';
+
   /// Ảnh 1280×720 không viền đen (`hqdefault` của RSS là 4:3 có viền, cắt
   /// vào ô poster 2:3 là thấy hai dải đen).
-  static String _poster(String id) => 'https://i.ytimg.com/vi/$id/hq720.jpg';
-  static String _backdrop(String id) =>
+  static String poster(String id) => 'https://i.ytimg.com/vi/$id/hq720.jpg';
+  static String backdrop(String id) =>
       'https://i.ytimg.com/vi/$id/maxresdefault.jpg';
 
-  /// Các video trong RSS của một kênh; mục thiếu id bị bỏ.
-  List<Movie> parseFeed(String xml, {required String channelName}) {
+  /// Các video trong RSS của [channel]; bỏ mục thiếu id và **Shorts** (kênh
+  /// đăng Shorts quảng cáo "Phim mới: [X]. Xem ngay nhé!" — không phải phim).
+  List<YouTubeVideo> parseFeed(String xml, {required YouTubeChannel channel}) {
     final XmlDocument doc;
     try {
       doc = XmlDocument.parse(xml);
@@ -34,57 +40,46 @@ class YouTubeFeedParser {
     }
     return [
       for (final entry in doc.findAllElements('entry'))
-        ?_entry(entry, channelName),
+        if (!_isShort(entry)) ?_entry(entry, channel),
     ];
   }
 
-  Movie? _entry(XmlElement e, String channelName) {
+  static bool _isShort(XmlElement e) => e
+      .findElements('link')
+      .any((l) => l.getAttribute('href')?.contains('/shorts/') ?? false);
+
+  YouTubeVideo? _entry(XmlElement e, YouTubeChannel channel) {
     final id = _text(e, 'videoId', _yt);
     if (id.isEmpty) return null;
-    final published = DateTime.tryParse(_text(e, 'published'));
     final group = e.getElement('group', namespaceUri: _media);
-    final description = group == null
-        ? ''
-        : _text(group, 'description', _media);
-    return _movie(
+    return YouTubeVideo(
       id: id,
-      title: _text(e, 'title'),
-      channel: channelName,
-      description: description,
-      published: published,
+      title: cleanTitle(_text(e, 'title'), channel.name),
+      channelId: channel.id,
+      channelName: channel.name,
+      description: group == null ? '' : _text(group, 'description', _media),
+      published: DateTime.tryParse(_text(e, 'published')),
     );
   }
 
-  /// Phim dựng từ oEmbed (`{title, author_name}`) — dùng khi mở lại video đã
-  /// trôi khỏi 15 mục RSS (vd từ tab "Đang xem").
-  Movie fromOEmbed(String videoId, Map<String, dynamic> json) => _movie(
-    id: videoId,
-    title: json['title']?.toString() ?? '',
-    channel: json['author_name']?.toString() ?? '',
-  );
-
-  Movie _movie({
-    required String id,
-    required String title,
-    required String channel,
-    String description = '',
-    DateTime? published,
-  }) => Movie(
-    id: id,
-    slug: id,
-    title: cleanTitle(title, channel),
-    poster: _poster(id),
-    backdrop: _backdrop(id),
-    year: published?.year ?? 0,
-    quality: 'YouTube',
-    lang: channel,
-    type: 1,
-    episodeTotal: 1,
-    episodeCurrent: 1,
-    genres: const ['Hoạt hình AI'],
-    description: description.trim(),
-    updatedAt: published,
-  );
+  /// Phim một tập dựng từ oEmbed (`{title, author_name}`) — chỉ còn dùng cho
+  /// bản ghi "Đang xem" cũ (khoá theo id video) mà video đã trôi khỏi RSS.
+  Movie fromOEmbed(String videoId, Map<String, dynamic> json) {
+    final channel = json['author_name']?.toString() ?? '';
+    return Movie(
+      id: videoId,
+      slug: videoId,
+      title: cleanTitle(json['title']?.toString() ?? '', channel),
+      poster: poster(videoId),
+      backdrop: backdrop(videoId),
+      quality: 'YouTube',
+      lang: channel,
+      type: 1,
+      episodeTotal: 1,
+      episodeCurrent: 1,
+      genres: const ['Hoạt hình AI'],
+    );
+  }
 
   /// Bỏ đuôi tên kênh mà kênh tự gắn vào tên video: "Tôi Cùng Nữ Hoàng
   /// Zombie | Đậu Đậu Vietsub" -> "Tôi Cùng Nữ Hoàng Zombie". Đuôi khác tên

@@ -23,6 +23,7 @@ Route<void> playerRoute({
       prefs: prefs,
       movie: movie,
       episode: episode,
+      episodes: episodes,
       startFromBeginning: startFromBeginning,
     ),
     Playback.hls => PlayerPage(

@@ -10,6 +10,7 @@ import 'package:me_phim/services/source/source_capabilities.dart';
 import 'package:me_phim/services/sources/youtube/youtube_backend.dart';
 import 'package:me_phim/services/sources/youtube/youtube_channels.dart';
 import 'package:me_phim/services/sources/youtube/youtube_feed_parser.dart';
+import 'package:me_phim/services/sources/youtube/youtube_video_store.dart';
 
 /// Fixture cắt từ RSS thật 2026-11-26, mỗi kênh giữ 2 video.
 String _fixture(String name) =>
@@ -27,23 +28,25 @@ http.Response _ok(String body, {String type = 'application/xml'}) =>
     );
 
 /// Backend với 3 kênh: 2 kênh sống (fixture) + 1 kênh bị xoá (404 HTML).
-YouTubeBackend _backend(List<Uri> calls) => YouTubeBackend(
-  channels: const [_daudau, _gavang, _dead],
-  client: MockClient((req) async {
-    calls.add(req.url);
-    if (req.url.path.endsWith('/oembed')) {
-      return _ok(
-        '{"title":"Video Cũ | Gà Vàng","author_name":"Gà Vàng"}',
-        type: 'application/json',
-      );
-    }
-    return switch (req.url.queryParameters['channel_id']) {
-      'UC_daudau' => _ok(_fixture('daudau')),
-      'UC_gavang' => _ok(_fixture('gavang')),
-      _ => http.Response('<html>404</html>', 404),
-    };
-  }),
-);
+YouTubeBackend _backend(List<Uri> calls, {YouTubeVideoStore? store}) =>
+    YouTubeBackend(
+      channels: const [_daudau, _gavang, _dead],
+      store: store ?? MemoryYouTubeVideoStore(),
+      client: MockClient((req) async {
+        calls.add(req.url);
+        if (req.url.path.endsWith('/oembed')) {
+          return _ok(
+            '{"title":"Video Cũ | Gà Vàng","author_name":"Gà Vàng"}',
+            type: 'application/json',
+          );
+        }
+        return switch (req.url.queryParameters['channel_id']) {
+          'UC_daudau' => _ok(_fixture('daudau')),
+          'UC_gavang' => _ok(_fixture('gavang')),
+          _ => http.Response('<html>404</html>', 404),
+        };
+      }),
+    );
 
 void main() {
   final calls = <Uri>[];
@@ -57,12 +60,13 @@ void main() {
   test('trang 1: gộp mọi kênh mới đăng lên đầu, kênh chết bị bỏ qua', () async {
     final movies = await backend.fetchMovies(filter: const MovieFilter());
 
-    expect(movies.map((m) => m.id), [
+    expect(movies.map((m) => m.slug), [
       'KNvfEhwpXe8', // Đậu Đậu 26/11 02:00
       'GvHY2T07jE0', // Gà Vàng 25/11 13:04
       'JLBpETfytlo', // Đậu Đậu 25/11 13:00
       'mka1cBv_RRA', // Gà Vàng 25/11 12:01
     ]);
+    expect(movies.first.id, startsWith('UC_daudau~'), reason: 'id bộ');
     expect(calls.where((u) => u.path == '/feeds/videos.xml'), hasLength(3));
     expect(
       await backend.fetchMovies(filter: const MovieFilter(), page: 2),
@@ -71,7 +75,7 @@ void main() {
     );
   });
 
-  test('video -> phim lẻ một tập, tên bỏ đuôi tên kênh', () async {
+  test('bộ một phần -> phim lẻ, tên bỏ đuôi tên kênh', () async {
     final [first, ...] = await backend.fetchMovies(filter: const MovieFilter());
 
     expect(
@@ -106,7 +110,7 @@ void main() {
     final found = await backend.searchMovies('zombie');
     final again = await backend.searchMovies('gà vàng');
 
-    expect(found.map((m) => m.id), ['JLBpETfytlo']);
+    expect(found.map((m) => m.slug), ['JLBpETfytlo']);
     expect(again, hasLength(2), reason: 'tìm theo tên kênh');
     expect(calls, hasLength(3), reason: 'lượt 2 dùng danh sách đã nhớ');
   });
@@ -115,6 +119,7 @@ void main() {
     'chi tiết: video trong RSS lấy từ bộ nhớ, video cũ hỏi oEmbed',
     () async {
       final known = await backend.fetchMovieDetail('GvHY2T07jE0');
+      expect(known.id, 'GvHY2T07jE0', reason: 'bản ghi cũ giữ id video');
       final old = await backend.fetchMovieDetail('oldVideo123');
 
       expect(known.lang, 'Gà Vàng');
@@ -126,7 +131,7 @@ void main() {
     },
   );
 
-  test('tập: một tập "Full"; tập từ "Đang xem" dựng lại link từ id', () async {
+  test('id video cũ: một tập "Full", dựng lại link từ id', () async {
     final [ep] = await backend.fetchEpisodes('GvHY2T07jE0');
     final resumed = await backend.resolveStream(
       const Episode(movieId: 'GvHY2T07jE0', season: 1, index: 1, name: ''),
@@ -140,6 +145,7 @@ void main() {
     var hits = 0;
     final dead = YouTubeBackend(
       channels: const [_dead],
+      store: MemoryYouTubeVideoStore(),
       client: MockClient((_) async {
         hits++;
         return http.Response('', 404);

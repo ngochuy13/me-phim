@@ -1042,7 +1042,7 @@
     "coverage": {
       "vietnamese": true,
       "items": 495,
-      "note": "33 kênh × ≤15 video mới nhất; mỗi video là bản gộp cả bộ 1–14h, thuyết minh/Vietsub (AI 3D kiểu Trung, 2D chibi, vài kênh AI 3D gần người thật)"
+      "note": "33 kênh × ≤15 video mới nhất (app nhớ thêm tới 60 video/kênh); video cùng tên bộ gom thành một phim, mỗi phần là một tập; thuyết minh/Vietsub (AI 3D kiểu Trung, 2D chibi, vài kênh AI 3D gần người thật)"
     },
     "endpointsTested": [
       "GET feeds/videos.xml?channel_id=UC…",

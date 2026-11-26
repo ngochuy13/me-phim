@@ -230,3 +230,9 @@ Hoạt hình thường đã có sẵn: ophim `danh-sach/hoat-hinh` 3.643 bộ (c
 
 ## 2026-11-26 (youtube-ai — thêm kênh)
 - **youtube-ai** — 8 → 33 kênh. 25 kênh mới đều RSS 200, có video trong 30 ngày, đã soi khung hình video để chắc là hoạt hình AI (không phải phim người đóng / gameplay / ảnh tĩnh). Loại ~100 kênh khác (live-action, Shorts-only, ngừng đăng >30 ngày, anime Nhật).
+
+## 2026-11-26 (youtube-ai — gom video thành bộ theo phần)
+- **youtube-ai** — các video cùng kênh, cùng tên bộ được gom thành **một phim**, mỗi phần là một tập (`youtube_title.dart` tách tên bộ + số phần, `youtube_series.dart` gom). Đã thử trên RSS thật của 33 kênh: 463 video → 441 bộ, 17 bộ nhiều phần. Các kiểu đánh số đã hiểu: `MÙA 1|`, `Phần 1- 2 |`, `Full Version 2 l`, `Full P2 01~247`, `[Full-S2]`, `FULL | Số 2`, `X - Tập 13-20`, `X | P1 | 3H`, `[X] Tập 121-125:`, `Phần 6-P4 (881-940):`, `[ Tập 244 ]`; bỏ qua `7H`, `10 GIỜ THỎA MÃN`, `HOÀN TẤT`, `Trọn Bộ`. Shorts (link `/shorts/`) bị bỏ.
+- Id phim đổi thành `<id kênh>~<khoá tên bộ>`; bản ghi "Đang xem" cũ (id video) vẫn mở được như một video lẻ.
+- RSS chỉ có 15 video/kênh, nên video đã thấy được **nhớ lại** (SharedPreferences `youtube_videos_v1`, tối đa 60 video/kênh). Nhờ vậy phần cũ không rơi khỏi bộ khi trôi khỏi RSS. Không lấy lại được video đăng trước lần đầu mở nguồn.
+- Màn phát YouTube: danh sách phần + nút "Phần sau"; hết phần thì tự sang phần sau trong cùng trình phát.
