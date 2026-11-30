@@ -136,10 +136,15 @@ class LocalWatchingStore extends ChangeNotifier {
   /// [latest] `<= 0` là hỏi hụt (nguồn lỗi, phim bị gỡ): vẫn đóng dấu giờ để
   /// lượt sau lùi lại, nhưng không đụng số liệu — nguồn chết mà cứ hỏi lại mỗi
   /// lần mở tab thì lượt soát nào cũng phải chờ nó.
+  ///
+  /// [index] > 0 là số thứ tự hiện tại của tập đang xem (nguồn khoá tập theo
+  /// id). Lệch so với bản ghi nghĩa là có phần cũ chèn lên trước: dời cả mốc
+  /// "đã thấy" theo, không thì phần cũ vừa tìm ra bị báo nhầm là "tập mới".
   Future<bool> noteLatest(
     String sourceId,
     String movieId,
     int latest, {
+    int index = 0,
     DateTime? now,
   }) async {
     final items = _raw();
@@ -149,6 +154,7 @@ class LocalWatchingStore extends ChangeNotifier {
     if (slot < 0) return false;
     final m = items[slot];
     m['checkedAt'] = (now ?? DateTime.now()).toIso8601String();
+    _shiftIndex(m, index);
     var fresh = false;
     if (latest > 0) {
       final movie = m['movie'] is Map
@@ -167,6 +173,15 @@ class LocalWatchingStore extends ChangeNotifier {
     }
     await _save(items);
     return fresh;
+  }
+
+  /// Dời tập đang xem tới số thứ tự [index] mới, mốc "đã thấy" dời theo.
+  static void _shiftIndex(Map<String, dynamic> m, int index) {
+    final old = Json.integer(m['episodeIndex']);
+    if (index <= 0 || old <= 0 || index == old) return;
+    m['episodeIndex'] = index;
+    final seen = Json.integer(m['seenEpisodes']);
+    if (seen > 0) m['seenEpisodes'] = (seen + index - old).clamp(0, 1 << 30);
   }
 
   /// Đánh dấu đã xem hết chỗ mới của một phim — mốc "đã thấy" nhảy lên bằng số

@@ -253,3 +253,7 @@ Hoạt hình thường đã có sẵn: ophim `danh-sach/hoat-hinh` 3.643 bộ (c
 - "Đang xem" lưu thêm `episodeName` (`SourceCapabilities.episodeNameOf`, đi cùng `episodeKeyById`): thẻ, thanh "Tiếp tục xem" ghi "Phần 5 · P10" thay vì "Tập 9" (số thứ tự có thể trôi).
 - Nguồn khác không lưu tên, vẫn "Tập N" (tên tập của chúng mỗi server một kiểu). Bản ghi YouTube cũ ghi "Tập N" tới lần xem kế tiếp.
 - Nhãn tập trên thẻ cắt "…" nếu quá dài.
+
+## 2026-11-30 (youtube-ai — "còn N tập" đúng khi số thứ tự trôi)
+- Lượt soát tập mới trả thêm số thứ tự **hiện tại** của tập đang xem (tra theo id, chỉ nguồn `episodeKeyById`) — `WatchProbe` (tách khỏi `watching_page`). Lệch thì `noteLatest` dời `episodeIndex` và dời luôn mốc `seenEpisodes`: phần cũ tìm ra không bị báo là "tập mới".
+- "còn N tập" (`Watch.remainingEpisodes`) lấy số lớn hơn giữa tổng dự kiến và số đã ra: YouTube tổng = số đã ra lúc xem, nên phần mới ra sau đó trước đây không được đếm.

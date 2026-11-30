@@ -20,6 +20,9 @@ Movie _movie(String id, {required int episodes, int type = 2}) => Movie(
   episodeCurrent: episodes,
 );
 
+EpisodeCount _count(int latest, {int index = 0}) =>
+    (latest: latest, index: index);
+
 /// Xem tập [episode] của phim [id] khi phim đang có [episodes] tập.
 Future<void> _watch(
   LocalWatchingStore store,
@@ -223,9 +226,9 @@ void main() {
       final asked = <String>[];
       final checker = NewEpisodeChecker(
         store: s,
-        probe: (sourceId, movieId) async {
-          asked.add('$sourceId/$movieId');
-          return movieId == 'x' ? 12 : 20;
+        probe: (w) async {
+          asked.add('${w.source}/${w.movie.id}');
+          return _count(w.movie.id == 'x' ? 12 : 20);
         },
       );
 
@@ -241,9 +244,9 @@ void main() {
 
       final checker = NewEpisodeChecker(
         store: s,
-        probe: (_, movieId) async {
-          if (movieId == 'chết') throw Exception('nguồn sập');
-          return 13;
+        probe: (w) async {
+          if (w.movie.id == 'chết') throw Exception('nguồn sập');
+          return _count(13);
         },
       );
 
@@ -257,7 +260,8 @@ void main() {
 
       final checker = NewEpisodeChecker(
         store: s,
-        probe: (_, _) => Future.delayed(const Duration(seconds: 30), () => 99),
+        probe: (_) =>
+            Future.delayed(const Duration(seconds: 30), () => _count(99)),
         timeout: const Duration(milliseconds: 20),
       );
 
@@ -272,9 +276,9 @@ void main() {
       var asked = 0;
       final checker = NewEpisodeChecker(
         store: s,
-        probe: (_, _) async {
+        probe: (_) async {
           asked++;
-          return 10;
+          return _count(10);
         },
       );
 
@@ -294,12 +298,12 @@ void main() {
       var peak = 0;
       final checker = NewEpisodeChecker(
         store: s,
-        probe: (_, _) async {
+        probe: (_) async {
           live++;
           peak = peak > live ? peak : live;
           await Future.delayed(const Duration(milliseconds: 5));
           live--;
-          return 10;
+          return _count(10);
         },
         concurrency: 2,
       );
@@ -313,13 +317,75 @@ void main() {
       var asked = 0;
       final checker = NewEpisodeChecker(
         store: s,
-        probe: (_, _) async {
+        probe: (_) async {
           asked++;
-          return 1;
+          return _count(1);
         },
       );
       expect(await checker.run(), 0);
       expect(asked, 0);
+    });
+
+    test(
+      'phần cũ chèn lên trước -> dời số thứ tự, không báo nhầm tập mới',
+      () async {
+        // YouTube: đang xem phần thứ 9/12; lượt soát tìm thêm 2 phần cũ + 1
+        // phần mới -> phần đang xem giờ là thứ 11/15.
+        final s = await _store();
+        await s.record(
+          a,
+          watch: Watch(
+            movie: const Movie(
+              id: 'yt',
+              slug: 'yt',
+              title: 'Bộ',
+              type: 2,
+              episodeTotal: 12,
+              episodeCurrent: 12,
+            ),
+            season: 1,
+            episodeIndex: 9,
+            source: a,
+          ),
+        );
+        final checker = NewEpisodeChecker(
+          store: s,
+          probe: (_) async => _count(15, index: 11),
+        );
+
+        expect(await checker.run(), 1);
+        final w = s.all().single;
+        expect(w.episodeIndex, 11);
+        expect(w.freshEpisodes, 1, reason: '2 phần cũ không tính là mới');
+        expect(w.remainingEpisodes, 4);
+      },
+    );
+  });
+
+  group('còn N tập', () {
+    Watch at(int index, {int total = 0, int current = 0}) => Watch(
+      movie: Movie(
+        id: 'm',
+        slug: 'm',
+        title: 'M',
+        type: 2,
+        episodeTotal: total,
+        episodeCurrent: current,
+      ),
+      season: 1,
+      episodeIndex: index,
+    );
+
+    test('tổng dự kiến lớn hơn số đã ra -> theo tổng', () {
+      expect(at(201, total: 500, current: 210).remainingEpisodes, 299);
+    });
+
+    test('nguồn ra thêm tập sau lần xem -> theo số đã ra', () {
+      expect(at(9, total: 12, current: 15).remainingEpisodes, 6);
+    });
+
+    test('không biết tổng -> không hiện', () {
+      expect(at(3, current: 10).remainingEpisodes, 0);
     });
   });
 }

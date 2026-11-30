@@ -7,6 +7,7 @@ import '../services/aggregate/source_api_pool.dart';
 import '../services/movie_api.dart';
 import '../services/new_episodes.dart';
 import '../services/prefs.dart';
+import '../services/watch_probe.dart';
 import '../theme/glass_card.dart';
 import '../theme/tokens.dart';
 import '../utils/responsive.dart';
@@ -72,13 +73,9 @@ class _WatchingPageState extends State<WatchingPage> with RouteAware {
   /// Lượt soát tập mới — chạy ngầm sau khi danh sách đã hiện.
   late final NewEpisodeChecker _checker = NewEpisodeChecker(
     store: widget.prefs.localWatching,
-    probe: _probeEpisodes,
+    probe: _probe.call,
   );
-
-  /// Facade mượn theo nguồn cho lượt soát, dùng lại giữa các phim cùng nguồn và
-  /// thả ra khi rời màn — dựng một facade cho mỗi phim là dựng 20 client HTTP
-  /// cho một lượt.
-  final Map<String, MovieApi> _probeApis = {};
+  late final WatchProbe _probe = WatchProbe(widget.api);
 
   @override
   void initState() {
@@ -110,9 +107,7 @@ class _WatchingPageState extends State<WatchingPage> with RouteAware {
   @override
   void dispose() {
     appRouteObserver.unsubscribe(this);
-    for (final api in _probeApis.values) {
-      if (api != widget.api) api.dispose();
-    }
+    _probe.dispose();
     widget.refreshTrigger.removeListener(_reload);
     widget.prefs.localWatching.removeListener(_onStoreChanged);
     super.dispose();
@@ -128,21 +123,6 @@ class _WatchingPageState extends State<WatchingPage> with RouteAware {
     // Danh sách đang hiện là bản chụp lúc nạp — số tập mới nằm trong kho, phải
     // đọc lại mới thấy.
     if (fresh > 0 && mounted) _reload();
-  }
-
-  /// Hỏi số tập đã ra của một phim. Nuốt lỗi thành `0` = không biết: một nguồn
-  /// chết không được phép làm hỏng cả lượt soát.
-  Future<int> _probeEpisodes(String sourceId, String movieId) async {
-    final source = widget.api.sourceById(sourceId);
-    if (source == null) return 0; // nguồn lạ (file sao lưu từ bản khác)
-    final api = _probeApis.putIfAbsent(
-      sourceId,
-      () => sourceId == widget.api.source.id
-          ? widget.api
-          : MovieApi(source: source),
-    );
-    final movie = await api.fetchMovieDetail(movieId);
-    return movie.episodeCurrent;
   }
 
   /// Kho đổi trong lúc trang bị route khác che (player, chi tiết) — nợ một lượt
@@ -741,12 +721,7 @@ class _Trailing extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final movie = watch.movie;
-    // "còn X tập" = tổng trừ đi tập đang dở (tập hiện tại gần nhất watch).
-    final remaining =
-        movie.hasSeries && movie.episodeTotal > 0 && watch.episodeIndex > 0
-        ? (movie.episodeTotal - watch.episodeIndex).clamp(0, movie.episodeTotal)
-        : 0;
+    final remaining = watch.remainingEpisodes;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [

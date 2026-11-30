@@ -78,6 +78,20 @@ class Watch {
     return now <= seenEpisodes ? 0 : now - seenEpisodes;
   }
 
+  /// Số tập còn lại sau tập đang xem — `0` khi không biết.
+  ///
+  /// Lấy số lớn hơn giữa tổng dự kiến và số đã ra: lượt soát tập mới chỉ cập
+  /// nhật số đã ra, nguồn nào tổng = số đã ra (YouTube) thì tổng đứng yên.
+  int get remainingEpisodes {
+    if (!movie.hasSeries || movie.episodeTotal <= 0 || episodeIndex <= 0) {
+      return 0;
+    }
+    final total = movie.episodeTotal > movie.episodeCurrent
+        ? movie.episodeTotal
+        : movie.episodeCurrent;
+    return (total - episodeIndex).clamp(0, total);
+  }
+
   /// Tiến độ 0..1 cho thanh progress (chia 0-an toàn).
   double get progress =>
       durationMs > 0 ? (positionMs / durationMs).clamp(0.0, 1.0) : 0.0;

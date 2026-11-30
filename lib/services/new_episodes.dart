@@ -1,13 +1,15 @@
 import 'dart:async';
 
+import '../models/watch.dart';
 import 'local_watching.dart';
 
-/// Hỏi nguồn [sourceId] xem phim [movieId] hiện đã ra bao nhiêu tập.
-///
-/// Trả `0` khi không biết — nguồn lỗi, phim bị gỡ, hoặc nguồn không cho số tập.
+/// Kết quả hỏi nguồn: [latest] = số tập đã ra; [index] = số thứ tự hiện tại
+/// của tập đang xem (chỉ nguồn khoá tập theo id tra được). `0` = không biết.
+typedef EpisodeCount = ({int latest, int index});
+
+/// Hỏi nguồn của mục "Đang xem" [watch] xem phim hiện đã ra bao nhiêu tập.
 /// Người gọi nuốt lỗi, không ném ra ngoài.
-typedef EpisodeCountProbe =
-    Future<int> Function(String sourceId, String movieId);
+typedef EpisodeCountProbe = Future<EpisodeCount> Function(Watch watch);
 
 /// Đi soát danh sách "Đang xem" xem phim nào vừa ra tập mới.
 ///
@@ -58,18 +60,18 @@ class NewEpisodeChecker {
     try {
       // Hỏi song song, ghi tuần tự: mỗi lượt ghi là đọc-sửa-lưu nguyên cả kho,
       // để hai worker cùng ghi thì bản của đứa này đè mất bản của đứa kia.
-      final results = <({String source, String movieId, int latest})>[];
+      final results = <({Watch watch, EpisodeCount count})>[];
       final queue = List.of(due);
       Future<void> worker() async {
         while (queue.isNotEmpty) {
           final w = queue.removeAt(0);
-          var latest = 0;
+          EpisodeCount count = (latest: 0, index: 0);
           try {
-            latest = await _probe(w.source, w.movie.id).timeout(timeout);
+            count = await _probe(w).timeout(timeout);
           } catch (_) {
-            latest = 0; // hỏi hụt: vẫn đóng dấu giờ để lượt sau lùi lại
+            // hỏi hụt: vẫn đóng dấu giờ để lượt sau lùi lại
           }
-          results.add((source: w.source, movieId: w.movie.id, latest: latest));
+          results.add((watch: w, count: count));
         }
       }
 
@@ -79,7 +81,15 @@ class NewEpisodeChecker {
 
       var fresh = 0;
       for (final r in results) {
-        if (await _store.noteLatest(r.source, r.movieId, r.latest, now: now)) {
+        final w = r.watch;
+        final (:latest, :index) = r.count;
+        if (await _store.noteLatest(
+          w.source,
+          w.movie.id,
+          latest,
+          index: index,
+          now: now,
+        )) {
           fresh++;
         }
       }
